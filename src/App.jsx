@@ -1,0 +1,36 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import EcraCarregamento from './componentes/EcraCarregamento'
+import EcraLogin from './componentes/EcraLogin'
+import RotaProtegida from './componentes/RotaProtegida'
+import LayoutAdmin from './componentes/LayoutAdmin'
+import EcraPainel from './componentes/EcraPainel'
+import EcraEmConstrucao from './componentes/EcraEmConstrucao'
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<EcraCarregamento />} />
+        <Route path="/login" element={<EcraLogin />} />
+
+        {/* Tudo o que está aqui dentro exige sessão de admin */}
+        <Route element={<RotaProtegida />}>
+          <Route element={<LayoutAdmin />}>
+            <Route path="/painel" element={<EcraPainel />} />
+            <Route path="/utilizadores" element={<EcraEmConstrucao />} />
+            <Route path="/fontes-dados" element={<EcraEmConstrucao />} />
+            <Route path="/importar" element={<EcraEmConstrucao />} />
+            <Route path="/categorias" element={<EcraEmConstrucao />} />
+            <Route path="/ingredientes" element={<EcraEmConstrucao />} />
+            <Route path="/moderacao" element={<EcraEmConstrucao />} />
+            <Route path="/conta" element={<EcraEmConstrucao />} />
+          </Route>
+        </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
+  )
+}
+
+export default App

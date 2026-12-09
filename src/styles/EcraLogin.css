@@ -1,0 +1,154 @@
+.login {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+}
+
+.login-marca {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  color: var(--branco);
+  background: radial-gradient(circle at 50% 40%, var(--marinho-claro), var(--marinho) 70%);
+}
+
+.login-marca .balanca {
+  width: min(260px, 60%);
+}
+
+.login-nome {
+  margin: 32px 0 4px;
+  font-size: 2.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.login-subtitulo {
+  margin: 0;
+  font-weight: 300;
+  color: var(--nevoa);
+}
+
+.login-painel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px;
+  background: var(--branco);
+}
+
+.login form {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+}
+
+.login h1 {
+  margin: 0 0 4px;
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+
+.login-nota {
+  margin: 0 0 24px;
+  color: #51668a;
+}
+
+.login label {
+  margin: 16px 0 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.login input {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  font: inherit;
+  color: var(--marinho);
+  border: 1px solid #8798b5;
+  border-radius: 8px;
+}
+
+.login input:focus-visible {
+  outline-offset: 0;
+}
+
+.login-senha {
+  position: relative;
+}
+
+.login-senha input {
+  padding-right: 88px;
+}
+
+.login-senha button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  height: 40px;
+  padding: 0 10px;
+  font-size: 0.8125rem;
+  color: var(--azul);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+}
+
+.login-entrar {
+  height: 48px;
+  margin-top: 28px;
+  font-weight: 600;
+  color: var(--marinho);
+  background: var(--laranja);
+  border: 0;
+  border-radius: 8px;
+}
+
+.login-entrar:disabled {
+  cursor: default;
+  background: #f3c9a3;
+}
+
+.login-erro {
+  padding: 12px 14px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #8f1d1d;
+  background: #fdecec;
+  border-radius: 8px;
+}
+
+.login-erro p,
+.login-erro ul {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .login {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .login-marca {
+    padding: 24px;
+  }
+
+  .login-marca .balanca {
+    width: 120px;
+  }
+
+  .login-nome {
+    margin-top: 14px;
+    font-size: 1.5rem;
+  }
+
+  .login-painel {
+    align-items: flex-start;
+  }
+}

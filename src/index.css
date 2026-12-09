@@ -1,0 +1,34 @@
+/* Cores tiradas do logótipo */
+:root {
+  --marinho: #102a54;
+  --marinho-claro: #1a386a;
+  --azul: #3274b4;
+  --laranja: #e07a26;
+  --branco: #ffffff;
+  --nevoa: #b9cbe4;
+
+  font-family: 'Lexend Variable', system-ui, sans-serif;
+  color: var(--marinho);
+  background: var(--marinho);
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--laranja);
+  outline-offset: 3px;
+}
