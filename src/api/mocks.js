@@ -122,33 +122,11 @@ const alimentos = [
 usuarios[0] = { ...admin, criado_em: dias(0) }
 usuarios[1].papel = 'admin'
 
-const receitas = (n, base, extra) =>
-  Array.from({ length: n }, (_, i) => ({
-    id: `${base}-${i}`, nome: extra.nomes[i % extra.nomes.length],
-    autor: { id: `u-${i + 2}`, nome: nomes[(i + 2) % nomes.length], email: `pessoa${i + 3}@exemplo.com` },
-    num_porcoes: 4 + i, carbo_total_g: 120 + i * 20, carbo_por_porcao_g: 30,
-    imagem_url: null, publica: extra.publica, criada_em: dias(i + 3),
-    denuncias_abertas: extra.denuncias ? Math.max(extra.denuncias - i, 1) : 0,
-    moderacao: null,
-  }))
-const denunciadas = receitas(7, 'rd', {
-  nomes: ['Bolo de milho', 'Muamba de galinha', 'Sumo detox', 'Pudim sem açúcar', 'Cachupa angolana', 'Mousse de cacau', 'Pão de ginguba'],
-  publica: true, denuncias: 5,
-})
-const revisaoPedida = receitas(3, 'rr', { nomes: ['Doce de abóbora', 'Funge integral', 'Arroz de coco'], publica: false })
-
 // GET /users
 export async function listarUsuarios(params = {}) {
   await atraso()
   if (cenario === 'erro-lista') throw new ErroApi(500, { erro: 'Erro interno do servidor' })
   return paginar(usuarios, params)
-}
-
-// GET /moderacao/receitas?estado=
-export async function listarReceitasModeracao(params = {}) {
-  await atraso()
-  const fila = { denunciadas, revisao_pedida: revisaoPedida }[params.estado ?? 'denunciadas'] ?? []
-  return paginar(fila, params)
 }
 
 // GET /users/:id
@@ -661,4 +639,145 @@ export async function removerImagemIngrediente(id) {
   if (i.imagem_url?.startsWith('blob:')) URL.revokeObjectURL(i.imagem_url)
   i.imagem = null
   i.imagem_url = null
+}
+
+// ---------- Moderação de receitas ----------
+const nomesReceitas = [
+  'Bolo de milho', 'Muamba de galinha', 'Sumo detox', 'Pudim sem açúcar', 'Cachupa angolana', 'Mousse de cacau', 'Pão de ginguba',
+  'Funge com calulu', 'Arroz de feijão', 'Salada de manga', 'Batata-doce assada', 'Papa de milho',
+  'Doce de mandioca', 'Bolachas de aveia', 'Bebida energética caseira', 'Pizza de banana-pão',
+  'Doce de abóbora', 'Funge integral', 'Arroz de coco',
+]
+const motivosDenuncia = [
+  'Os valores de carboidratos não batem certo com os ingredientes.',
+  'Receita copiada de outro autor.',
+  'A receita promete curar a diabetes, o que é falso.',
+  'Conteúdo ofensivo na descrição.',
+  'Parece spam.',
+]
+const modoPreparo = 'Lava e corta os ingredientes.\nCozinha em lume brando durante 25 minutos.\nMistura tudo, ajusta o sal e serve quente.'
+const aprovadosParaReceitas = ingredientesAprovados.filter((i) => i.carbo_100g > 0)
+
+const receitasMod = nomesReceitas.map((nome, k) => {
+  const itens = Array.from({ length: 3 + (k % 2) }, (_, j) => {
+    const ing = aprovadosParaReceitas[(k * 3 + j * 5) % aprovadosParaReceitas.length]
+    const quantidade = 50 + ((k + j) % 4) * 50
+    return {
+      id: `ri-${k}-${j}`, ingrediente_id: ing.id, quantidade_g: quantidade,
+      carbo_g: Math.round((quantidade * ing.carbo_100g) / 10) / 10, medida_caseira_id: null,
+      ingrediente: { id: ing.id, nome_principal: ing.nome_principal, estado: ing.estado },
+    }
+  })
+  const total = Math.round(itens.reduce((t, i) => t + i.carbo_g, 0) * 10) / 10
+  const porcoes = 2 + (k % 5)
+  const oculta = k >= 13
+  const denuncias = []
+  if (k <= 6) {
+    const abertas = [5, 4, 3, 2, 1, 1, 1][k]
+    for (let d = 0; d < abertas; d++) {
+      denuncias.push({
+        id: `d-${k}-${d}`, motivo: motivosDenuncia[(k + d) % motivosDenuncia.length], status: 'aberta', resolucao: null,
+        criada_em: dias(d + 1), resolvida_em: null,
+        denunciante: k === 0 && d === 4 ? null : { id: `u-${(k + d) % 20 + 3}`, nome: `${nomes[(k + d + 3) % 9]} ${(k + d) % 20 + 4}` },
+      })
+    }
+  }
+  if (k === 1 || k === 7) {
+    denuncias.push({
+      id: `d-${k}-x`, motivo: 'Achei a receita pouco saudável.', status: 'resolvida', resolucao: 'dispensada',
+      criada_em: dias(20), resolvida_em: dias(18), denunciante: { id: 'u-10', nome: 'Dina 11' },
+    })
+  }
+  return {
+    id: `r-${k}`, nome, descricao: `${nome}, uma receita simples para o dia a dia.`, modo_preparo: modoPreparo,
+    peso_final_g: itens.reduce((t, i) => t + i.quantidade_g, 0) - 40, itens,
+    autor: { id: `u-${k + 2}`, nome: `${nomes[(k + 2) % 9]} ${k + 3}`, email: `pessoa${k + 3}@exemplo.com` },
+    num_porcoes: porcoes, carbo_total_g: total, carbo_por_porcao_g: Math.round((total / porcoes) * 10) / 10,
+    imagem_url: null, publica: !oculta, criada_em: dias(k + 3), denuncias,
+    moderacao: oculta
+      ? {
+          ocultada_em: dias(k - 10), ocultada_por: admin.id,
+          motivo: k >= 17 ? 'Os valores de carboidratos estão errados.' : 'Conteúdo enganoso sobre saúde.',
+          revisao_pedida_em: k >= 17 ? dias(k - 15) : null,
+        }
+      : null,
+  }
+})
+
+const abertas = (r) => r.denuncias.filter((d) => d.status === 'aberta').length
+const resumoReceita = (r) => ({
+  id: r.id, nome: r.nome, autor: { ...r.autor }, num_porcoes: r.num_porcoes, carbo_total_g: r.carbo_total_g,
+  carbo_por_porcao_g: r.carbo_por_porcao_g, imagem_url: r.imagem_url, publica: r.publica, criada_em: r.criada_em,
+  denuncias_abertas: abertas(r), moderacao: r.moderacao ? { ...r.moderacao } : null,
+})
+const procurarReceita = (id) => {
+  const r = receitasMod.find((x) => x.id === id)
+  if (!r) throw new ErroApi(404, { erro: 'Receita não encontrada' })
+  return r
+}
+const quando = (d) => new Date(d).getTime()
+
+// GET /moderacao/receitas?estado=
+export async function listarReceitasModeracao(params = {}) {
+  await atraso()
+  if (cenario === 'erro-lista') throw new ErroApi(500, { erro: 'Erro interno do servidor' })
+  const estado = params.estado ?? 'denunciadas'
+  const filas = {
+    denunciadas: () => receitasMod.filter((r) => r.publica && abertas(r) > 0).sort((a, b) => abertas(b) - abertas(a)),
+    publicas: () => receitasMod.filter((r) => r.publica).sort((a, b) => quando(b.criada_em) - quando(a.criada_em)),
+    ocultadas: () => receitasMod.filter((r) => !r.publica).sort((a, b) => quando(b.moderacao.ocultada_em) - quando(a.moderacao.ocultada_em)),
+    revisao_pedida: () => receitasMod.filter((r) => !r.publica && r.moderacao?.revisao_pedida_em).sort((a, b) => quando(a.moderacao.revisao_pedida_em) - quando(b.moderacao.revisao_pedida_em)),
+  }
+  if (!filas[estado]) {
+    throw new ErroApi(400, { erro: 'Dados inválidos', detalhes: ["estado deve ser 'denunciadas', 'publicas', 'ocultadas' ou 'revisao_pedida'"] })
+  }
+  const termo = semAcentos(params.q ?? '')
+  const lista = filas[estado]().filter((r) => !termo || semAcentos(r.nome).includes(termo))
+  return paginar(lista.map(resumoReceita), params)
+}
+
+// GET /moderacao/receitas/:id
+export async function obterReceitaModeracao(id) {
+  await atraso()
+  return structuredClone(procurarReceita(id))
+}
+
+// POST /moderacao/receitas/:id/ocultar
+export async function ocultarReceita(id, motivo) {
+  await atraso()
+  const texto = typeof motivo === 'string' ? motivo.trim() : ''
+  if (texto.length < 3 || texto.length > 500) {
+    throw new ErroApi(400, { erro: 'Dados inválidos', detalhes: ['motivo deve ter entre 3 e 500 caracteres'] })
+  }
+  const r = procurarReceita(id)
+  if (!r.publica && !r.moderacao?.revisao_pedida_em) throw new ErroApi(409, { erro: 'A receita já está ocultada' })
+  r.publica = false
+  r.moderacao = { ocultada_em: new Date().toISOString(), ocultada_por: admin.id, motivo: texto, revisao_pedida_em: null }
+  r.denuncias.forEach((d) => {
+    if (d.status === 'aberta') Object.assign(d, { status: 'resolvida', resolucao: 'ocultada', resolvida_em: r.moderacao.ocultada_em })
+  })
+  return { id: r.id, publica: false, moderacao: { ...r.moderacao } }
+}
+
+// POST /moderacao/receitas/:id/restaurar
+export async function restaurarReceita(id) {
+  await atraso()
+  const r = procurarReceita(id)
+  if (r.publica) throw new ErroApi(409, { erro: 'A receita não está ocultada' })
+  r.publica = true
+  r.moderacao = null
+  return { id: r.id, publica: true, moderacao: null }
+}
+
+// POST /moderacao/receitas/:id/dispensar-denuncias
+export async function dispensarDenuncias(id) {
+  await atraso()
+  const r = procurarReceita(id)
+  const n = abertas(r)
+  if (n === 0) throw new ErroApi(409, { erro: 'A receita não tem denúncias abertas' })
+  const agora = new Date().toISOString()
+  r.denuncias.forEach((d) => {
+    if (d.status === 'aberta') Object.assign(d, { status: 'resolvida', resolucao: 'dispensada', resolvida_em: agora })
+  })
+  return { id: r.id, denuncias_dispensadas: n }
 }

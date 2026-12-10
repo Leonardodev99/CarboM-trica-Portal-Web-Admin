@@ -1,0 +1,29 @@
+.separadores .contagem {
+  display: inline-block; min-width: 22px; margin-left: 8px; padding: 1px 7px;
+  font-size: 0.8125rem; font-weight: 600; color: #8a4a0c; background: #fdeedd; border-radius: 999px;
+}
+.nota-ordem { margin: 0 0 14px; font-size: 0.875rem; color: var(--texto-suave); }
+
+.selo-mod { display: inline-block; padding: 3px 10px; font-size: 0.8125rem; font-weight: 500; border-radius: 999px; white-space: nowrap; }
+.selo-denuncia { color: #8f1d1d; background: #fdecec; }
+.selo-oculta { color: #51668a; background: #e8edf5; }
+.selo-revisao { color: #8a4a0c; background: #fdeedd; }
+.selo-publica { color: #1f6b3d; background: #e3f4ea; }
+.tabela td .selo-mod + .selo-mod { margin-left: 6px; }
+
+.texto-longo { margin: 0; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.caixa-mod { max-width: 760px; margin: 0 0 18px; padding: 14px 16px; line-height: 1.5; color: #3b4f72; background: #e8edf5; border-radius: 10px; }
+.caixa-mod p { margin: 0 0 4px; }
+.caixa-mod p:last-child { margin: 0; }
+
+.tabela-itens { width: 100%; border-collapse: collapse; }
+.tabela-itens th, .tabela-itens td { padding: 9px 8px; text-align: left; border-top: 1px solid var(--linha); }
+.tabela-itens th { font-size: 0.8125rem; font-weight: 500; color: var(--texto-suave); border-top: 0; }
+.tabela-itens .num { text-align: right; white-space: nowrap; }
+.tabela-itens small { display: block; color: var(--texto-suave); }
+
+.lista-denuncias { margin: 0; padding: 0; list-style: none; }
+.lista-denuncias li { padding: 12px 0; border-top: 1px solid var(--linha); }
+.lista-denuncias li:first-child { border-top: 0; padding-top: 0; }
+.lista-denuncias p { margin: 0 0 6px; line-height: 1.5; overflow-wrap: anywhere; }
+.lista-denuncias small { color: var(--texto-suave); }

@@ -12,6 +12,8 @@ import EcraCategoria from './componentes/EcraCategoria'
 import EcraIngredientes from './componentes/EcraIngredientes'
 import EcraIngrediente from './componentes/EcraIngrediente'
 import EcraEmConstrucao from './componentes/EcraEmConstrucao'
+import EcraModeracao from './componentes/EcraModeracao'
+import EcraReceita from './componentes/EcraReceita'
 
 function App() {
   return (
@@ -31,7 +33,8 @@ function App() {
             <Route path="/categorias/:id" element={<EcraCategoria />} />
             <Route path="/ingredientes" element={<EcraIngredientes />} />
             <Route path="/ingredientes/:id" element={<EcraIngrediente />} />
-            <Route path="/moderacao" element={<EcraEmConstrucao />} />
+            <Route path="/moderacao" element={<EcraModeracao />} />
+            <Route path="/moderacao/:id" element={<EcraReceita />} />
             <Route path="/conta" element={<EcraEmConstrucao />} />
           </Route>
         </Route>

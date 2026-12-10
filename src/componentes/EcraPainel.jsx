@@ -83,7 +83,7 @@ export default function EcraPainel() {
           <div className="contadores">
             <Contador numero={t.ingredientesPendentes} texto="Ingredientes por rever" para="/ingredientes" urgente />
             <Contador numero={t.denunciadas} texto="Receitas denunciadas" para="/moderacao" urgente />
-            <Contador numero={t.revisaoPedida} texto="Receitas com revisão pedida" para="/moderacao" urgente />
+            <Contador numero={t.revisaoPedida} texto="Receitas com revisão pedida" para="/moderacao?estado=revisao_pedida" urgente />
             <Contador numero={t.usuarios} texto="Utilizadores" para="/utilizadores" />
           </div>
 
@@ -114,7 +114,7 @@ export default function EcraPainel() {
                 itens={dados.denunciadas}
                 linha={(r) => (
                   <li key={r.id}>
-                    <Link to="/moderacao">
+                    <Link to={`/moderacao/${r.id}`}>
                       <span>
                         <strong>{r.nome}</strong>
                         <small>de {r.autor.nome}</small>

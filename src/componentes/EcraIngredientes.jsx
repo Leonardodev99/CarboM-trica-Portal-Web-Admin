@@ -4,6 +4,7 @@ import { listarCategorias } from '../api/categorias.js'
 import { aprovarIngrediente, listarIngredientes } from '../api/ingredientes.js'
 import DialogoRejeitar from './DialogoRejeitar.jsx'
 import { ESTADOS, nomeEstado } from './estados.js'
+import { paramsCom } from './parametros.js'
 import { STATUS } from './revisao.js'
 import '../styles/Tabela.css'
 import '../styles/EcraFontes.css'
@@ -11,16 +12,6 @@ import '../styles/Ingredientes.css'
 
 const SEPARADORES = STATUS.map((s) => ({ ...s, texto: { pendente: 'Por rever', aprovado: 'Aprovados', rejeitado: 'Rejeitados' }[s.valor] }))
 const gramas = (n) => `${Number(n).toLocaleString('pt-PT')} g`
-
-// Aplica mudanças ao endereço: valores vazios saem, e mudar de filtro volta à página 1
-function paramsCom(anteriores, mudancas) {
-  const novos = new URLSearchParams(anteriores)
-  for (const [chave, valor] of Object.entries(mudancas)) {
-    if (valor === '' || valor == null) novos.delete(chave)
-    else novos.set(chave, valor)
-  }
-  return novos
-}
 
 export default function EcraIngredientes() {
   const [params, setParams] = useSearchParams()
