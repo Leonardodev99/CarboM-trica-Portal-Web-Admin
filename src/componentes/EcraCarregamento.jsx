@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { restaurarSessao } from '../api/auth.js'
 import Balanca from './Balanca.jsx'
 import '../styles/EcraCarregamento.css'
@@ -8,6 +8,7 @@ const DURACAO_MINIMA = 1800 // ms, para o ecrã não piscar
 
 export default function EcraCarregamento() {
   const navegar = useNavigate()
+  const de = useLocation().state?.de ?? '/painel'
   const [tentativa, setTentativa] = useState(0)
   const [progresso, setProgresso] = useState(0)
   const [resultado, setResultado] = useState(null) // { usuario } quando a API responde
@@ -47,11 +48,11 @@ export default function EcraCarregamento() {
     if (progresso < 100 || !resultado) return
     const { usuario } = resultado
     const espera = setTimeout(
-      () => navegar( '/login', { replace: true }),
+      () => navegar(usuario ? de : '/login', { replace: true }),
       350,
     )
     return () => clearTimeout(espera)
-  }, [progresso, resultado, navegar])
+  }, [progresso, resultado, navegar, de])
 
   function tentarDeNovo() {
     setErro(null)

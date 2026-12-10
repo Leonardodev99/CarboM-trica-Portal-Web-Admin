@@ -5,6 +5,7 @@ import { apagarUsuario, listarUsuarios } from '../api/usuarios.js'
 import Dialogo from './Dialogo.jsx'
 import DetalheUtilizador from './DetalheUtilizador.jsx'
 import { nomePapel } from './papeis.js'
+import '../styles/Tabela.css'
 import '../styles/EcraUtilizadores.css'
 
 const data = (iso) =>

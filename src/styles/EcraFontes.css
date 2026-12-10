@@ -1,0 +1,45 @@
+.pagina-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.pagina-topo .pagina-nota { margin-bottom: 20px; }
+
+.botao-principal {
+  flex: none; height: 44px; padding: 0 20px;
+  font-weight: 600; color: var(--marinho);
+  background: var(--laranja); border: 0; border-radius: 8px;
+}
+
+.barra-filtro { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.barra-filtro label { font-size: 0.875rem; color: var(--texto-suave); }
+.barra-filtro select {
+  height: 40px; padding: 0 12px; font: inherit; color: var(--marinho);
+  background: var(--branco); border: 1px solid #8798b5; border-radius: 8px;
+}
+
+.selo-nivel {
+  display: inline-block; padding: 3px 10px;
+  font-size: 0.8125rem; font-weight: 500; border-radius: 999px;
+}
+.selo-nivel.nivel-alto { color: #1f6b3d; background: #e3f4ea; }
+.selo-nivel.nivel-medio { color: #8a4a0c; background: #fdeedd; }
+.selo-nivel.nivel-baixo { color: #8f1d1d; background: #fdecec; }
+
+.secundario-pequeno {
+  margin-right: 8px; padding: 7px 14px; font-size: 0.875rem;
+  color: var(--marinho); background: none;
+  border: 1px solid #8798b5; border-radius: 8px;
+}
+.secundario-pequeno:hover { background: #eef2f8; }
+
+.vazio {
+  max-width: 460px; padding: 28px;
+  background: var(--branco); border: 1px dashed #8798b5; border-radius: 12px;
+}
+.vazio p { margin: 0 0 16px; line-height: 1.5; }
+
+@media (max-width: 700px) {
+  .pagina-topo { flex-direction: column; }
+  .acoes { white-space: normal; }
+  .secundario-pequeno { margin: 0 6px 6px 0; }
+}
+
+.ligacao-botao-pequeno { display: inline-block; text-decoration: none; }
+.voltar { display: inline-block; margin-bottom: 14px; font-size: 0.875rem; color: var(--azul); }

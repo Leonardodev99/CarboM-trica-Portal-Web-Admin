@@ -5,6 +5,10 @@ import RotaProtegida from './componentes/RotaProtegida'
 import LayoutAdmin from './componentes/LayoutAdmin'
 import EcraPainel from './componentes/EcraPainel'
 import EcraUtilizadores from './componentes/EcraUtilizadores'
+import EcraFontes from './componentes/EcraFontes'
+import EcraImportar from './componentes/EcraImportar'
+import EcraCategorias from './componentes/EcraCategorias'
+import EcraCategoria from './componentes/EcraCategoria'
 import EcraEmConstrucao from './componentes/EcraEmConstrucao'
 
 function App() {
@@ -19,9 +23,10 @@ function App() {
           <Route element={<LayoutAdmin />}>
             <Route path="/painel" element={<EcraPainel />} />
             <Route path="/utilizadores" element={<EcraUtilizadores />} />
-            <Route path="/fontes-dados" element={<EcraEmConstrucao />} />
-            <Route path="/importar" element={<EcraEmConstrucao />} />
-            <Route path="/categorias" element={<EcraEmConstrucao />} />
+            <Route path="/fontes-dados" element={<EcraFontes />} />
+            <Route path="/importar" element={<EcraImportar />} />
+            <Route path="/categorias" element={<EcraCategorias />} />
+            <Route path="/categorias/:id" element={<EcraCategoria />} />
             <Route path="/ingredientes" element={<EcraEmConstrucao />} />
             <Route path="/moderacao" element={<EcraEmConstrucao />} />
             <Route path="/conta" element={<EcraEmConstrucao />} />
