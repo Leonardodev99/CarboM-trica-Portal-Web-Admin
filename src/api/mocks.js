@@ -122,14 +122,6 @@ const alimentos = [
 usuarios[0] = { ...admin, criado_em: dias(0) }
 usuarios[1].papel = 'admin'
 
-const ingredientesPendentes = alimentos.map(([nome, estado, categoria], i) => ({
-  id: `i-${i}`, nome_principal: nome, estado, categoria,
-  carbo_100g: 10 + i * 3, fibra_100g: 1 + (i % 4), indice_glicemico: null,
-  origem_angola: true, status: 'pendente', categoria_id: `c-${i}`, fonte_dados_id: null,
-  proposto_por: `u-${i + 1}`, revisado_por: null, motivo_rejeicao: null,
-  imagem: null, imagem_url: null, proposto_em: dias(i * 0.7),
-}))
-
 const receitas = (n, base, extra) =>
   Array.from({ length: n }, (_, i) => ({
     id: `${base}-${i}`, nome: extra.nomes[i % extra.nomes.length],
@@ -150,13 +142,6 @@ export async function listarUsuarios(params = {}) {
   await atraso()
   if (cenario === 'erro-lista') throw new ErroApi(500, { erro: 'Erro interno do servidor' })
   return paginar(usuarios, params)
-}
-
-// GET /ingredientes?status=pendente
-export async function listarIngredientes(params = {}) {
-  await atraso()
-  if (params.status && params.status !== 'pendente') return paginar([], params)
-  return paginar(ingredientesPendentes, params)
 }
 
 // GET /moderacao/receitas?estado=
@@ -369,8 +354,6 @@ export async function importarCsv(fonteId, ficheiro, simular) {
 // ---------- Categorias ----------
 let proximaCategoria = 9
 const categorias = CATEGORIAS.map((nome, i) => ({ id: `c-${i + 1}`, nome }))
-// "Pratos" só tem um ingrediente pendente: não aparece na lista, mas impede apagar
-const categoriasEmUso = new Set(['c-1', 'c-2', 'c-3', 'c-4', 'c-5', 'c-8'])
 
 const nomesPorCategoria = {
   Cereais: ['Arroz branco', 'Arroz integral', 'Milho', 'Fubá de milho', 'Funge de bombó', 'Funge de milho', 'Aveia', 'Trigo', 'Cevada', 'Centeio', 'Quinoa', 'Pão de trigo', 'Massa', 'Macarrão', 'Cuscuz', 'Bolacha de água e sal', 'Pão de milho', 'Papa de milho', 'Farinha de trigo', 'Farinha de milho', 'Farinha de mandioca', 'Sorgo', 'Massambala'],
@@ -433,8 +416,8 @@ export async function obterCategoria(id) {
 export async function listarIngredientesDaCategoria(id, params = {}) {
   await atraso()
   procurarCategoria(id)
-  const lista = ingredientesAprovados
-    .filter((i) => i.categoria_id === id)
+  const lista = ingredientes
+    .filter((i) => i.status === 'aprovado' && i.categoria_id === id)
     .sort((a, b) => a.nome_principal.localeCompare(b.nome_principal, 'pt'))
   return paginar(lista, params)
 }
@@ -463,8 +446,219 @@ export async function atualizarCategoria(id, dados) {
 export async function apagarCategoria(id) {
   await atraso()
   const categoria = procurarCategoria(id)
-  if (categoriasEmUso.has(id)) {
+  if (ingredientes.some((i) => i.categoria_id === id)) {
     throw new ErroApi(409, { erro: 'Não é possível apagar: a categoria tem ingredientes associados' })
   }
   categorias.splice(categorias.indexOf(categoria), 1)
+}
+
+// ---------- Ingredientes ----------
+const idCategoria = (nome) => categorias.find((c) => c.nome === nome).id
+const alvoPendentes = { Gindungo: 'Legumes', Ginguba: 'Leguminosas' } // o gindungo é um legume e a ginguba, uma leguminosa
+
+ingredientesAprovados.forEach((i, n) => {
+  i.fonte_dados_id = [null, 'f-1', 'f-2', 'f-4'][n % 4]
+  i.proposto_por = n % 3 === 0 ? null : `u-${(n % 20) + 2}`
+})
+ingredientesAprovados.find((i) => i.id === 'ia-c-2-0').fonte_dados_id = null // Mandioca (cru), sem fonte
+
+const pendentes = alimentos.map(([nome, estado, categoria], i) => ({
+  id: `ip-${i}`, nome_principal: nome, estado,
+  carbo_100g: 10 + i * 3, fibra_100g: 1 + (i % 4), indice_glicemico: null,
+  origem_angola: true, status: 'pendente',
+  categoria_id: idCategoria(alvoPendentes[nome] ?? categoria),
+  fonte_dados_id: i % 4 === 1 ? 'f-4' : null,
+  proposto_por: `u-${i + 2}`, revisado_por: null, motivo_rejeicao: null,
+  imagem: null, imagem_url: null,
+}))
+
+const rejeitados = [
+  ['Bolo de aniversário', 'cozido', 'Pratos', 120, 'Os carboidratos estão acima do plausível. Confirma o valor por 100 g.'],
+  ['Sumo de laranja', 'cru', 'Frutas', 9, 'Já existe um ingrediente equivalente com outro nome.'],
+  ['Pirão', 'cozido', 'Pratos', 22, 'Falta indicar a fonte do valor nutricional.'],
+].map(([nome, estado, categoria, carbo, motivo], i) => ({
+  id: `ir-${i}`, nome_principal: nome, estado, carbo_100g: carbo, fibra_100g: 1, indice_glicemico: null,
+  origem_angola: false, status: 'rejeitado', categoria_id: idCategoria(categoria), fonte_dados_id: null,
+  proposto_por: `u-${i + 8}`, revisado_por: admin.id, motivo_rejeicao: motivo, imagem: null, imagem_url: null,
+}))
+
+const ingredientes = [...ingredientesAprovados, ...pendentes, ...rejeitados]
+const ingredientesEmReceitas = new Set(['ia-c-1-0', 'ia-c-2-0'])
+let proximoItem = 1
+const sinonimosDe = {
+  'ia-c-2-0': [
+    { id: 's-0', ingrediente_id: 'ia-c-2-0', nome: 'Macaxeira', idioma: 'pt' },
+    { id: 's-1', ingrediente_id: 'ia-c-2-0', nome: 'Aipim', idioma: 'pt' },
+  ],
+  'ia-c-1-0': [{ id: 's-2', ingrediente_id: 'ia-c-1-0', nome: 'Rice', idioma: 'en' }],
+}
+const medidasDe = {
+  'ia-c-1-0': [
+    { id: 'm-0', ingrediente_id: 'ia-c-1-0', descricao: '1 colher de sopa', gramas_equivalentes: 20 },
+    { id: 'm-1', ingrediente_id: 'ia-c-1-0', descricao: '1 concha', gramas_equivalentes: 90 },
+  ],
+}
+
+const procurarIngrediente = (id) => {
+  const i = ingredientes.find((x) => x.id === id)
+  if (!i) throw new ErroApi(404, { erro: 'Ingrediente não encontrado' })
+  return i
+}
+const chaveDuplicado = (i) => `${semAcentos(i.nome_principal)}|${i.estado}|${i.fonte_dados_id ?? ''}`
+const colide = (i) =>
+  ingredientes.some((o) => o.id !== i.id && o.status !== 'rejeitado' && chaveDuplicado(o) === chaveDuplicado(i))
+const erroDuplicado = () =>
+  new ErroApi(409, { erro: 'Já existe um ingrediente com o mesmo nome, estado e fonte' })
+
+// GET /ingredientes (com `q` devolve um array simples, sem paginação)
+export async function listarIngredientes(params = {}) {
+  await atraso()
+  if (cenario === 'erro-lista') throw new ErroApi(500, { erro: 'Erro interno do servidor' })
+  const status = params.status ?? 'aprovado'
+  if (!['pendente', 'aprovado', 'rejeitado'].includes(status)) {
+    throw new ErroApi(400, { erro: 'Dados inválidos', detalhes: ["status deve ser 'pendente', 'aprovado' ou 'rejeitado'"] })
+  }
+  const termo = semAcentos(params.q ?? '')
+  const lista = ingredientes
+    .filter((i) => i.status === status)
+    .filter((i) => !params.categoria_id || i.categoria_id === params.categoria_id)
+    .filter((i) => !params.estado || i.estado === params.estado)
+    .filter((i) => params.origem_angola == null || String(i.origem_angola) === String(params.origem_angola))
+    .filter(
+      (i) =>
+        !termo ||
+        semAcentos(i.nome_principal).includes(termo) ||
+        (sinonimosDe[i.id] ?? []).some((s) => semAcentos(s.nome).includes(termo)),
+    )
+    .sort((a, b) => a.nome_principal.localeCompare(b.nome_principal, 'pt'))
+  return termo ? lista.map((i) => ({ ...i })) : paginar(lista, params)
+}
+
+// GET /ingredientes/:id
+export async function obterIngrediente(id) {
+  await atraso()
+  const i = procurarIngrediente(id)
+  const fonte = i.fonte_dados_id ? fontes.find((f) => f.id === i.fonte_dados_id) : null
+  return {
+    ...i,
+    categoria: { ...categorias.find((c) => c.id === i.categoria_id) },
+    fonte: fonte ? { ...fonte } : null,
+    sinonimos: [...(sinonimosDe[id] ?? [])],
+    medidas: [...(medidasDe[id] ?? [])],
+  }
+}
+
+// POST /ingredientes/:id/aprovar
+export async function aprovarIngrediente(id) {
+  await atraso()
+  const i = procurarIngrediente(id)
+  if (colide({ ...i, status: 'aprovado' })) throw erroDuplicado()
+  Object.assign(i, { status: 'aprovado', revisado_por: admin.id, motivo_rejeicao: null })
+  return { ...i }
+}
+
+// POST /ingredientes/:id/rejeitar
+export async function rejeitarIngrediente(id, motivo) {
+  await atraso()
+  const i = procurarIngrediente(id)
+  if (!motivo?.trim()) {
+    throw new ErroApi(400, { erro: 'Dados inválidos', detalhes: ['O motivo da rejeição é obrigatório'] })
+  }
+  Object.assign(i, { status: 'rejeitado', revisado_por: admin.id, motivo_rejeicao: motivo.trim() })
+  return { ...i }
+}
+
+// PUT /ingredientes/:id
+export async function atualizarIngrediente(id, dados) {
+  await atraso()
+  const i = procurarIngrediente(id)
+  const detalhes = []
+  const intervalo = (campo, max) =>
+    campo in dados &&
+    (typeof dados[campo] !== 'number' || dados[campo] < 0 || dados[campo] > max) &&
+    detalhes.push(`${campo} deve ser um número entre 0 e ${max}`)
+  if ('nome_principal' in dados && !(dados.nome_principal?.trim().length >= 2 && dados.nome_principal.trim().length <= 150)) {
+    detalhes.push('O nome deve ter entre 2 e 150 caracteres')
+  }
+  if ('estado' in dados && !ESTADOS.includes(dados.estado)) detalhes.push('estado deve ser cru, cozido, seco ou frito')
+  intervalo('carbo_100g', 100)
+  intervalo('fibra_100g', 100)
+  if ('indice_glicemico' in dados && dados.indice_glicemico !== null) intervalo('indice_glicemico', 200)
+  if ('categoria_id' in dados && !categorias.some((c) => c.id === dados.categoria_id)) detalhes.push('A categoria não existe')
+  if ('fonte_dados_id' in dados && dados.fonte_dados_id !== null && !fontes.some((f) => f.id === dados.fonte_dados_id)) {
+    detalhes.push('A fonte de dados não existe')
+  }
+  if (detalhes.length) throw new ErroApi(400, { erro: 'Dados inválidos', detalhes })
+
+  const novo = { ...i, ...dados, nome_principal: (dados.nome_principal ?? i.nome_principal).trim() }
+  if (novo.status !== 'rejeitado' && colide(novo)) throw erroDuplicado()
+  Object.assign(i, novo)
+  return { ...i }
+}
+
+// DELETE /ingredientes/:id
+export async function apagarIngrediente(id) {
+  await atraso()
+  const i = procurarIngrediente(id)
+  if (ingredientesEmReceitas.has(id)) {
+    throw new ErroApi(409, { erro: 'Não é possível apagar: o ingrediente está em receitas' })
+  }
+  ingredientes.splice(ingredientes.indexOf(i), 1)
+}
+
+// POST /ingredientes/:id/sinonimos
+export async function adicionarSinonimo(id, { nome, idioma }) {
+  await atraso()
+  procurarIngrediente(id)
+  const detalhes = []
+  if (!(nome?.trim().length >= 2 && nome.trim().length <= 150)) detalhes.push('O nome deve ter entre 2 e 150 caracteres')
+  if (!(idioma?.trim().length >= 2 && idioma.trim().length <= 10)) detalhes.push('O idioma deve ter entre 2 e 10 caracteres')
+  if (detalhes.length) throw new ErroApi(400, { erro: 'Dados inválidos', detalhes })
+  const lista = (sinonimosDe[id] ??= [])
+  if (lista.some((s) => semAcentos(s.nome) === semAcentos(nome) && s.idioma === idioma.trim().toLowerCase())) {
+    throw new ErroApi(409, { erro: 'Já existe este sinónimo neste idioma' })
+  }
+  const novo = { id: `s-${proximoItem++}x`, ingrediente_id: id, nome: nome.trim(), idioma: idioma.trim().toLowerCase() }
+  lista.push(novo)
+  return { ...novo }
+}
+
+// POST /ingredientes/:id/medidas
+export async function adicionarMedida(id, { descricao, gramas_equivalentes: gramas }) {
+  await atraso()
+  procurarIngrediente(id)
+  const detalhes = []
+  if (!(descricao?.trim().length >= 2 && descricao.trim().length <= 100)) detalhes.push('A descrição deve ter entre 2 e 100 caracteres')
+  if (typeof gramas !== 'number' || !(gramas > 0) || gramas > 5000) detalhes.push('gramas_equivalentes deve ser um número maior que 0 e até 5000')
+  if (detalhes.length) throw new ErroApi(400, { erro: 'Dados inválidos', detalhes })
+  const lista = (medidasDe[id] ??= [])
+  if (lista.some((m) => semAcentos(m.descricao) === semAcentos(descricao))) {
+    throw new ErroApi(409, { erro: 'Já existe uma medida com esta descrição' })
+  }
+  const nova = { id: `m-${proximoItem++}x`, ingrediente_id: id, descricao: descricao.trim(), gramas_equivalentes: gramas }
+  lista.push(nova)
+  return { ...nova }
+}
+
+// POST /ingredientes/:id/imagem
+export async function enviarImagemIngrediente(id, ficheiro) {
+  await atraso()
+  const i = procurarIngrediente(id)
+  if (ficheiro.size > 5 * 1024 * 1024) throw new ErroApi(413, { erro: 'Ficheiro demasiado grande' })
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(ficheiro.type)) {
+    throw new ErroApi(400, { erro: 'A imagem tem de ser PNG, JPEG ou WEBP' })
+  }
+  if (i.imagem_url?.startsWith('blob:')) URL.revokeObjectURL(i.imagem_url)
+  i.imagem = `${crypto.randomUUID()}.${ficheiro.type.split('/')[1]}`
+  i.imagem_url = URL.createObjectURL(ficheiro) // só nos mocks; a API devolve um endereço público
+  return { ...i }
+}
+
+// DELETE /ingredientes/:id/imagem
+export async function removerImagemIngrediente(id) {
+  await atraso()
+  const i = procurarIngrediente(id)
+  if (i.imagem_url?.startsWith('blob:')) URL.revokeObjectURL(i.imagem_url)
+  i.imagem = null
+  i.imagem_url = null
 }

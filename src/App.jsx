@@ -9,6 +9,8 @@ import EcraFontes from './componentes/EcraFontes'
 import EcraImportar from './componentes/EcraImportar'
 import EcraCategorias from './componentes/EcraCategorias'
 import EcraCategoria from './componentes/EcraCategoria'
+import EcraIngredientes from './componentes/EcraIngredientes'
+import EcraIngrediente from './componentes/EcraIngrediente'
 import EcraEmConstrucao from './componentes/EcraEmConstrucao'
 
 function App() {
@@ -27,7 +29,8 @@ function App() {
             <Route path="/importar" element={<EcraImportar />} />
             <Route path="/categorias" element={<EcraCategorias />} />
             <Route path="/categorias/:id" element={<EcraCategoria />} />
-            <Route path="/ingredientes" element={<EcraEmConstrucao />} />
+            <Route path="/ingredientes" element={<EcraIngredientes />} />
+            <Route path="/ingredientes/:id" element={<EcraIngrediente />} />
             <Route path="/moderacao" element={<EcraEmConstrucao />} />
             <Route path="/conta" element={<EcraEmConstrucao />} />
           </Route>

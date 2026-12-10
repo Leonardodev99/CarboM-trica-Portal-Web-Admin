@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { obterUsuario } from '../api/auth.js'
 import { carregarPainel } from '../api/painel.js'
+import { nomeEstado } from './estados.js'
 import '../styles/EcraPainel.css'
 
-const data = (iso) => new Date(iso).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' })
 const saudacao = () => {
   const h = new Date().getHours()
   return h < 12 ? 'Bom dia' : h < 19 ? 'Boa tarde' : 'Boa noite'
@@ -96,14 +96,13 @@ export default function EcraPainel() {
                 itens={dados.ingredientes}
                 linha={(i) => (
                   <li key={i.id}>
-                    <Link to="/ingredientes">
+                    <Link to={`/ingredientes/${i.id}`}>
                       <span>
                         <strong>{i.nome_principal}</strong>
                         <small>
-                          {i.estado} · {i.carbo_100g} g de carboidratos por 100 g
+                          {nomeEstado(i.estado)} · {i.carbo_100g} g de carboidratos por 100 g
                         </small>
                       </span>
-                      <time dateTime={i.proposto_em}>{data(i.proposto_em)}</time>
                     </Link>
                   </li>
                 )}
