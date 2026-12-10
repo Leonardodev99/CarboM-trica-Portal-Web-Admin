@@ -1,0 +1,37 @@
+.dialogo {
+  width: min(460px, calc(100vw - 32px));
+  padding: 28px;
+  color: var(--marinho);
+  background: var(--branco);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(16, 42, 84, 0.35);
+}
+.dialogo::backdrop { background: rgba(16, 42, 84, 0.55); }
+.dialogo h2 { margin: 0 0 14px; font-size: 1.25rem; font-weight: 600; }
+
+.dialogo-texto { margin: 0 0 8px; line-height: 1.5; color: #3b4f72; }
+.dialogo-nota { margin: 8px 0 0; font-size: 0.875rem; color: #51668a; }
+.dialogo-erro {
+  margin: 0 0 14px; padding: 10px 14px;
+  font-size: 0.9rem; line-height: 1.5;
+  color: #8f1d1d; background: #fdecec; border-radius: 8px;
+}
+
+.detalhe { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0 0 22px; }
+.detalhe dt { font-size: 0.875rem; color: #51668a; }
+.detalhe dd { margin: 0; overflow-wrap: anywhere; }
+
+.dialogo label { display: block; margin-bottom: 6px; font-size: 0.875rem; font-weight: 500; }
+.dialogo select {
+  width: 100%; height: 44px; padding: 0 12px;
+  font: inherit; color: var(--marinho);
+  background: var(--branco); border: 1px solid #8798b5; border-radius: 8px;
+}
+
+.dialogo-acoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.dialogo-acoes button { height: 42px; padding: 0 18px; font-weight: 600; border-radius: 8px; }
+.dialogo-acoes .secundario { color: var(--marinho); background: none; border: 1px solid #8798b5; }
+.dialogo-acoes .principal { color: var(--marinho); background: var(--laranja); border: 0; }
+.dialogo-acoes .perigo-cheio { color: var(--branco); background: #b42323; border: 0; }
+.dialogo-acoes button:disabled { cursor: default; opacity: 0.55; }
