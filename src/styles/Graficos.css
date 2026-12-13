@@ -1,0 +1,64 @@
+.cartao-grafico {
+  min-width: 0; padding: 20px; background: var(--branco); border: 1px solid var(--linha); border-radius: 12px;
+}
+.cartao-grafico h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
+.grafico-nota { margin: 4px 0 18px; font-size: 0.875rem; line-height: 1.4; color: var(--texto-suave); }
+
+.dica {
+  position: fixed; z-index: 20; display: flex; flex-direction: column; gap: 1px; padding: 8px 12px;
+  color: var(--branco); background: var(--marinho); border-radius: 8px; pointer-events: none;
+  transform: translate(-50%, calc(-100% - 12px)); box-shadow: 0 6px 18px rgba(16, 42, 84, 0.25);
+}
+.dica strong { font-size: 1rem; font-weight: 600; }
+.dica span { font-size: 0.8125rem; color: var(--nevoa); }
+
+/* ---- Colunas ---- */
+.colunas { display: grid; grid-template-columns: 34px minmax(0, 1fr); grid-template-rows: 190px auto; column-gap: 8px; }
+.col-eixo { position: relative; }
+.col-eixo span { position: absolute; right: 0; translate: 0 50%; font-size: 0.75rem; color: var(--texto-suave); }
+.col-area { position: relative; }
+.col-grade { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid #e7ecf4; }
+.col-lista { position: absolute; inset: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
+.col { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; border-radius: 6px; outline-offset: 2px; }
+.col:hover, .col:focus-visible { background: #f3f6fb; }
+.col-barra { display: block; width: min(70%, 24px); min-height: 2px; border-radius: 4px 4px 0 0; }
+.col-valor { margin-bottom: 4px; font-size: 0.8125rem; font-weight: 600; color: var(--marinho); }
+.col-rotulos { grid-column: 2; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin-top: 8px; }
+.col-rotulos span { font-size: 0.75rem; text-align: center; color: var(--texto-suave); white-space: nowrap; }
+
+/* ---- Barras ordenadas ---- */
+.barras-ordenadas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.barras-ordenadas li { display: grid; grid-template-columns: minmax(84px, 150px) minmax(0, 1fr); align-items: center; gap: 12px; padding: 2px 4px; border-radius: 6px; }
+.barras-ordenadas li:hover, .barras-ordenadas li:focus-visible { background: #f3f6fb; }
+.rank-nome { font-size: 0.9375rem; overflow-wrap: anywhere; }
+.rank-nome a { color: var(--marinho); text-decoration: none; }
+.rank-nome a:hover { color: var(--azul); text-decoration: underline; }
+.rank-trilho { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rank-barra { flex: none; width: calc((100% - 40px) * var(--p)); min-width: 2px; height: 14px; border-radius: 0 4px 4px 0; }
+.rank-fim { font-size: 0.875rem; font-weight: 600; }
+
+/* ---- Barra segmentada ---- */
+.segmentada { display: flex; gap: 2px; height: 28px; }
+.segmento {
+  display: flex; align-items: center; min-width: 4px; padding: 0 8px; overflow: hidden; border-radius: 4px;
+  font-size: 0.8125rem; font-weight: 600; white-space: nowrap;
+}
+.segmento:hover, .segmento:focus-visible { filter: brightness(1.08); outline: 2px solid var(--marinho); outline-offset: 1px; }
+.legenda-segmentada { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 0.875rem; }
+.legenda-segmentada li { display: flex; align-items: center; gap: 8px; }
+.legenda-segmentada a { color: var(--marinho); text-decoration: none; }
+.legenda-segmentada a:hover { color: var(--azul); text-decoration: underline; }
+.legenda-segmentada .seg-chave { flex: none; width: 12px; height: 12px; border-radius: 3px; }
+
+/* ---- Tabela alternativa ---- */
+.vista-tabela { margin-top: 16px; font-size: 0.875rem; }
+.vista-tabela summary { cursor: pointer; color: var(--azul); }
+.vista-tabela table { width: 100%; margin-top: 10px; border-collapse: collapse; }
+.vista-tabela th, .vista-tabela td { padding: 6px 4px; text-align: left; border-top: 1px solid var(--linha); }
+.vista-tabela th { font-weight: 500; color: var(--texto-suave); border-top: 0; }
+.vista-tabela .num { text-align: right; white-space: nowrap; }
+
+@media (max-width: 520px) {
+  .col-rotulos span:nth-child(even) { visibility: hidden; }
+  .barras-ordenadas li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
