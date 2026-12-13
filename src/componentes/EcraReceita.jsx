@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { dispensarDenuncias, obterReceita, restaurarReceita } from '../api/moderacao.js'
+import { obterUsuario as eu } from '../api/auth.js'
 import { obterUsuario } from '../api/usuarios.js'
 import DialogoConfirmar from './DialogoConfirmar.jsx'
+import DialogoDenunciar from './DialogoDenunciar.jsx'
 import DialogoOcultar from './DialogoOcultar.jsx'
 import { nomeEstado } from './estados.js'
 import { data, separadorDe, textoDenuncias } from './estadosReceita.js'
@@ -19,7 +21,7 @@ export default function EcraReceita() {
   const [erro, setErro] = useState(null)
   const [versao, setVersao] = useState(0)
   const [aviso, setAviso] = useState('')
-  const [janela, setJanela] = useState(null) // 'ocultar' | 'restaurar' | 'dispensar'
+  const [janela, setJanela] = useState(null) // 'ocultar' | 'restaurar' | 'dispensar' | 'denunciar'
 
   useEffect(() => {
     let ativo = true
@@ -87,6 +89,7 @@ export default function EcraReceita() {
 
   const abertas = r.denuncias.filter((d) => d.status === 'aberta').length
   const revisao = r.moderacao?.revisao_pedida_em
+  const jaDenunciei = r.denuncias.some((d) => d.status === 'aberta' && d.denunciante?.id === eu()?.id)
   const separador = separadorDe({ ...r, denuncias_abertas: abertas })
 
   return (
@@ -128,6 +131,11 @@ export default function EcraReceita() {
           {abertas > 0 && (
             <button type="button" className="secundario-pequeno grande" onClick={() => setJanela('dispensar')}>
               Dispensar denúncias
+            </button>
+          )}
+          {r.publica && !jaDenunciei && (
+            <button type="button" className="secundario-pequeno grande" onClick={() => setJanela('denunciar')}>
+              Denunciar
             </button>
           )}
         </div>
@@ -226,6 +234,13 @@ export default function EcraReceita() {
           novamente={!r.publica}
           aoFechar={() => setJanela(null)}
           aoOcultar={() => concluir('Receita ocultada.')}
+        />
+      )}
+      {janela === 'denunciar' && (
+        <DialogoDenunciar
+          receita={r}
+          aoFechar={() => setJanela(null)}
+          aoDenunciar={() => concluir('Denúncia registada.')}
         />
       )}
       {janela === 'restaurar' && (

@@ -1027,3 +1027,30 @@ export async function calcularCarboidratos(id, gramas) {
     aprovado: i.status === 'aprovado',
   }
 }
+
+// POST /receitas/:id/denunciar (o admin também pode denunciar, como qualquer utilizador)
+// Regras: receita pública de outra pessoa; motivo de 5 a 500 caracteres; uma denúncia por pessoa e receita.
+export async function denunciarReceita(id, motivo) {
+  await atraso()
+  const texto = typeof motivo === 'string' ? motivo.trim() : ''
+  if (texto.length < 5 || texto.length > 500) {
+    throw new ErroApi(400, { erro: 'Dados inválidos', detalhes: ['motivo deve ter entre 5 e 500 caracteres'] })
+  }
+  const r = receitasMod.find((x) => x.id === id)
+  if (!r || !r.publica) throw new ErroApi(404, { erro: 'Receita não encontrada' }) // privada ou ocultada: como se não existisse
+  if (r.autor.id === admin.id) throw new ErroApi(409, { erro: 'Não podes denunciar a tua própria receita' })
+  const minha = r.denuncias.find((d) => d.denunciante?.id === admin.id)
+  if (minha?.status === 'aberta') throw new ErroApi(409, { erro: 'Já denunciaste esta receita' })
+  const agora = new Date().toISOString()
+  if (minha) {
+    // Denunciar outra vez depois de resolvida volta a abrir a mesma denúncia, com a data nova
+    Object.assign(minha, { motivo: texto, status: 'aberta', resolucao: null, criada_em: agora, resolvida_em: null })
+    return { id: minha.id, receita_id: r.id, status: 'aberta', criada_em: agora }
+  }
+  const d = {
+    id: `d-${r.id}-${agora}`, motivo: texto, status: 'aberta', resolucao: null, criada_em: agora, resolvida_em: null,
+    denunciante: { id: admin.id, nome: admin.nome },
+  }
+  r.denuncias.push(d)
+  return { id: d.id, receita_id: r.id, status: 'aberta', criada_em: agora }
+}
