@@ -1,12 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { listarReceitas } from '../api/moderacao.js'
+import { carregarEstatisticasModeracao, listarReceitas } from '../api/moderacao.js'
+import { BarrasOrdenadas, CartaoGrafico, Colunas, Pizza } from './graficos.jsx'
+import { COR, numero } from './graficosBase.js'
 import { paramsCom } from './parametros.js'
 import { SEPARADORES_MOD, data, textoDenuncias } from './estadosReceita.js'
 import '../styles/Tabela.css'
 import '../styles/EcraFontes.css'
 import '../styles/Ingredientes.css'
+import '../styles/EcraPainel.css'
 import '../styles/Moderacao.css'
+
+const DIA = 86400000
+const SEMANAS = 6
+const dia = (t) => new Date(t).toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit' })
 
 function Situacao({ r }) {
   if (r.publica) {
@@ -37,6 +44,7 @@ export default function EcraModeracao() {
   const temporizador = useRef(null)
   const [lista, setLista] = useState(null)
   const [contagens, setContagens] = useState({})
+  const [estat, setEstat] = useState(null) // todas as receitas, para indicadores e gráficos
   const [erro, setErro] = useState(null)
   const [versao, setVersao] = useState(0)
 
@@ -72,6 +80,59 @@ export default function EcraModeracao() {
     }
   }, [versao])
 
+  useEffect(() => {
+    let ativo = true
+    carregarEstatisticasModeracao().then(
+      (r) => ativo && setEstat(r),
+      () => {}, // sem estatísticas, a fila continua a funcionar
+    )
+    return () => {
+      ativo = false
+    }
+  }, [versao])
+
+  const [agora] = useState(() => Date.now())
+  const resumo = useMemo(() => {
+    if (!estat) return null
+    const { publicas, ocultadas } = estat
+    const denunciadas = publicas.filter((r) => r.denuncias_abertas > 0)
+    const revisao = ocultadas.filter((r) => r.moderacao?.revisao_pedida_em)
+    const todas = [...publicas, ...ocultadas]
+    const semanas = Array.from({ length: SEMANAS }, (_, k) => {
+      const w = SEMANAS - 1 - k
+      return {
+        rotulo: `Semana de ${dia(agora - (w * 7 + 6) * DIA)}`,
+        curto: w === 0 ? 'Agora' : dia(agora - (w * 7 + 6) * DIA),
+        valor: todas.filter((r) => {
+          const idade = Math.floor((agora - new Date(r.criada_em).getTime()) / DIA)
+          return idade >= w * 7 && idade < w * 7 + 7
+        }).length,
+      }
+    })
+    const motivos = new Map()
+    ocultadas.forEach((r) => {
+      const m = r.moderacao?.motivo?.trim()
+      if (m) motivos.set(m, (motivos.get(m) ?? 0) + 1)
+    })
+    return {
+      total: todas.length,
+      n: { denunciadas: denunciadas.length, revisao_pedida: revisao.length, publicas: publicas.length, ocultadas: ocultadas.length },
+      denunciasAbertas: denunciadas.reduce((t, r) => t + r.denuncias_abertas, 0),
+      situacao: [
+        { rotulo: 'Públicas', valor: publicas.length - denunciadas.length, cor: COR.azul },
+        { rotulo: 'Denunciadas', valor: denunciadas.length, cor: COR.laranja },
+        { rotulo: 'Ocultadas', valor: ocultadas.length - revisao.length, cor: COR.aqua },
+        { rotulo: 'Revisão pedida', valor: revisao.length, cor: COR.amarelo },
+      ],
+      semanas,
+      maisDenunciadas: [...denunciadas]
+        .sort((a, b) => b.denuncias_abertas - a.denuncias_abertas)
+        .slice(0, 6)
+        .map((r) => ({ rotulo: r.nome, valor: r.denuncias_abertas, para: `/moderacao/${r.id}` })),
+      motivos: [...motivos].sort((a, b) => b[1] - a[1]).map(([rotulo, valor]) => ({ rotulo, valor })),
+    }
+  }, [estat, agora])
+
   const aCarregar = !erro && (!lista || lista.chave !== chave)
   const separador = SEPARADORES_MOD.find((s) => s.valor === estado)
 
@@ -101,9 +162,81 @@ export default function EcraModeracao() {
       }[estado]
 
   return (
-    <main className="pagina">
+    <main className="pagina pagina-painel">
       <h1>Moderação</h1>
       <p className="pagina-nota">{erro ? '' : nota}</p>
+
+      {resumo && (
+        <>
+          <div className="indicadores">
+            <button type="button" className={resumo.n.denunciadas > 0 ? 'indicador destaque' : 'indicador'} aria-pressed={estado === 'denunciadas'} onClick={() => mudar({ estado: '' })}>
+              <span className="indicador-valor">{resumo.n.denunciadas}</span>
+              <span className="indicador-texto">Receitas denunciadas</span>
+              <span className="indicador-extra">{resumo.denunciasAbertas} denúncias abertas</span>
+            </button>
+            <button type="button" className={resumo.n.revisao_pedida > 0 ? 'indicador destaque' : 'indicador'} aria-pressed={estado === 'revisao_pedida'} onClick={() => mudar({ estado: 'revisao_pedida' })}>
+              <span className="indicador-valor">{resumo.n.revisao_pedida}</span>
+              <span className="indicador-texto">Revisão pedida</span>
+              <span className="indicador-extra">Autores a contestar a ocultação</span>
+            </button>
+            <button type="button" className="indicador" aria-pressed={estado === 'publicas'} onClick={() => mudar({ estado: 'publicas' })}>
+              <span className="indicador-valor">{resumo.n.publicas}</span>
+              <span className="indicador-texto">Receitas públicas</span>
+              <span className="indicador-extra">{resumo.n.denunciadas} com denúncias abertas</span>
+            </button>
+            <button type="button" className="indicador" aria-pressed={estado === 'ocultadas'} onClick={() => mudar({ estado: 'ocultadas' })}>
+              <span className="indicador-valor">{resumo.n.ocultadas}</span>
+              <span className="indicador-texto">Receitas ocultadas</span>
+              <span className="indicador-extra">{resumo.n.revisao_pedida} com revisão pedida</span>
+            </button>
+          </div>
+
+          <details className="ing-graficos" open>
+            <summary>Gráficos e estatísticas</summary>
+            <div className="graficos">
+              <CartaoGrafico
+                titulo="Receitas por situação"
+                nota={`${numero(resumo.total)} receitas no total.`}
+                tabela={{ colunas: ['Situação', 'Receitas'], linhas: resumo.situacao.map((p) => [p.rotulo, numero(p.valor)]) }}
+              >
+                <Pizza partes={resumo.situacao} descricao="Receitas por situação" rotuloTotal="receitas" />
+              </CartaoGrafico>
+
+              <CartaoGrafico
+                titulo="Receitas criadas por semana"
+                nota="Últimas 6 semanas, públicas e ocultadas."
+                tabela={{ colunas: ['Semana', 'Receitas'], linhas: resumo.semanas.map((w) => [w.rotulo, numero(w.valor)]) }}
+              >
+                <Colunas dados={resumo.semanas} descricao="Receitas criadas por semana" />
+              </CartaoGrafico>
+
+              <CartaoGrafico
+                titulo="Receitas mais denunciadas"
+                nota="Denúncias abertas por receita."
+                tabela={{ colunas: ['Receita', 'Denúncias abertas'], linhas: resumo.maisDenunciadas.map((r) => [r.rotulo, numero(r.valor)]) }}
+              >
+                {resumo.maisDenunciadas.length > 0 ? (
+                  <BarrasOrdenadas dados={resumo.maisDenunciadas} cor={COR.laranja} />
+                ) : (
+                  <p className="grafico-nota">Nenhuma receita tem denúncias abertas.</p>
+                )}
+              </CartaoGrafico>
+
+              <CartaoGrafico
+                titulo="Motivos das ocultações"
+                nota="Porque foram ocultadas as receitas que estão fora da vista pública."
+                tabela={{ colunas: ['Motivo', 'Receitas'], linhas: resumo.motivos.map((m) => [m.rotulo, numero(m.valor)]) }}
+              >
+                {resumo.motivos.length > 0 ? (
+                  <BarrasOrdenadas dados={resumo.motivos} cor={COR.aqua} empilhado />
+                ) : (
+                  <p className="grafico-nota">Não há receitas ocultadas.</p>
+                )}
+              </CartaoGrafico>
+            </div>
+          </details>
+        </>
+      )}
 
       <nav className="separadores" aria-label="Fila de moderação">
         {SEPARADORES_MOD.map((s) => (

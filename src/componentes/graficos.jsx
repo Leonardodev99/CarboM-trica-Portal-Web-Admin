@@ -90,11 +90,11 @@ export function Colunas({ dados, cor = COR.azul, descricao }) {
 }
 
 /** Barras horizontais ordenadas: comparar partes e ler o valor na ponta. Uma só cor. */
-export function BarrasOrdenadas({ dados, cor = COR.azul, unidade = '' }) {
+export function BarrasOrdenadas({ dados, cor = COR.azul, unidade = '', empilhado = false }) {
   const dica = useDica()
   const max = Math.max(...dados.map((d) => d.valor), 1)
   return (
-    <ul className="barras-ordenadas">
+    <ul className={empilhado ? 'barras-ordenadas empilhado' : 'barras-ordenadas'}>
       {dados.map((d) => (
         <li key={d.rotulo} {...dica.alvo(d.rotulo, `${numero(d.valor)}${unidade}`)}>
           <span className="rank-nome">{d.para ? <Link to={d.para}>{d.rotulo}</Link> : d.rotulo}</span>

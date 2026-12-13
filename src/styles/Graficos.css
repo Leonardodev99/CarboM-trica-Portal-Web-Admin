@@ -75,3 +75,5 @@
 .pizza-legenda .seg-chave { flex: none; width: 12px; height: 12px; border-radius: 3px; }
 .pizza-nome { flex: 1; }
 .pizza-legenda .pizza-total { padding-top: 8px; font-size: 0.875rem; color: var(--texto-suave); border-top: 1px solid var(--linha); }
+
+.barras-ordenadas.empilhado li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
