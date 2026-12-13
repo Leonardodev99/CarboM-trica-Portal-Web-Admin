@@ -27,3 +27,5 @@
 .lista-denuncias li:first-child { border-top: 0; padding-top: 0; }
 .lista-denuncias p { margin: 0 0 6px; line-height: 1.5; overflow-wrap: anywhere; }
 .lista-denuncias small { color: var(--texto-suave); }
+
+.imagem-receita { display: block; width: 100%; max-width: 360px; aspect-ratio: 4 / 3; margin: 0 0 16px; object-fit: cover; border-radius: 12px; background: #e3e9f3; }

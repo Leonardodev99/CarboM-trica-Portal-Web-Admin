@@ -705,7 +705,7 @@ const receitasMod = nomesReceitas.map((nome, k) => {
     peso_final_g: itens.reduce((t, i) => t + i.quantidade_g, 0) - 40, itens,
     autor: { id: `u-${k + 2}`, nome: `${nomes[(k + 2) % 9]} ${k + 3}`, email: `pessoa${k + 3}@exemplo.com` },
     num_porcoes: porcoes, carbo_total_g: total, carbo_por_porcao_g: Math.round((total / porcoes) * 10) / 10,
-    imagem_url: null, publica: !oculta, criada_em: dias(k + 3), denuncias,
+    imagem_url: k % 3 !== 2 ? imagemDeExemplo(nome, k + 1) : null, publica: !oculta, criada_em: dias(k + 3), denuncias,
     moderacao: oculta
       ? {
           ocultada_em: dias(k - 10), ocultada_por: admin.id,

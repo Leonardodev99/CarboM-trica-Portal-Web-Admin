@@ -159,6 +159,7 @@ export default function EcraReceita() {
         <div className="ficha-principal">
           <section className="cartao">
             <h2>Receita</h2>
+            {r.imagem_url && <img className="imagem-receita" src={r.imagem_url} alt={`Foto de ${r.nome}`} />}
             <dl className="detalhe">
               <dt>Descrição</dt>
               <dd>{r.descricao || 'Sem descrição'}</dd>

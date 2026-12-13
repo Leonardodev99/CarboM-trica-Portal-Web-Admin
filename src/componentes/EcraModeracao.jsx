@@ -163,12 +163,23 @@ export default function EcraModeracao() {
                   {lista.dados.map((r) => (
                     <tr key={r.id}>
                       <td>
-                        <Link className="ligacao" to={`/moderacao/${r.id}`}>
-                          {r.nome}
-                        </Link>
-                        <small>
-                          de {r.autor.nome} · {r.num_porcoes} porções · {String(r.carbo_por_porcao_g).replace('.', ',')} g de carboidratos por porção
-                        </small>
+                        <div className="com-miniatura">
+                          {r.imagem_url ? (
+                            <img className="miniatura" src={r.imagem_url} alt="" loading="lazy" />
+                          ) : (
+                            <span className="miniatura sem-foto" aria-hidden="true">
+                              {r.nome[0]}
+                            </span>
+                          )}
+                          <div>
+                            <Link className="ligacao" to={`/moderacao/${r.id}`}>
+                              {r.nome}
+                            </Link>
+                            <small>
+                              de {r.autor.nome} · {r.num_porcoes} porções · {String(r.carbo_por_porcao_g).replace('.', ',')} g de carboidratos por porção
+                            </small>
+                          </div>
+                        </div>
                       </td>
                       <td>
                         <Situacao r={r} />
