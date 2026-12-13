@@ -1,16 +1,30 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { listarCategorias } from '../api/categorias.js'
-import { aprovarIngrediente, listarIngredientes } from '../api/ingredientes.js'
+import { aprovarIngrediente, carregarEstatisticasIngredientes, listarIngredientes } from '../api/ingredientes.js'
 import DialogoRejeitar from './DialogoRejeitar.jsx'
 import { ESTADOS, nomeEstado } from './estados.js'
+import { BarraSegmentada, BarrasOrdenadas, CartaoGrafico, Colunas, Pizza } from './graficos.jsx'
+import { COR, numero } from './graficosBase.js'
 import { paramsCom } from './parametros.js'
 import { STATUS } from './revisao.js'
 import '../styles/Tabela.css'
 import '../styles/EcraFontes.css'
+import '../styles/EcraPainel.css'
 import '../styles/Ingredientes.css'
 
 const SEPARADORES = STATUS.map((s) => ({ ...s, texto: { pendente: 'Por rever', aprovado: 'Aprovados', rejeitado: 'Rejeitados' }[s.valor] }))
+const FAIXAS = [
+  ['0–10', 0, 10],
+  ['10–20', 10, 20],
+  ['20–30', 20, 30],
+  ['30–40', 30, 40],
+  ['40–50', 40, 50],
+  ['50+', 50, Infinity],
+]
+const COR_ESTADO = { cru: COR.azul, cozido: COR.laranja, seco: COR.aqua, frito: COR.amarelo }
+const pc = (parte, todo) => (todo ? Math.round((parte / todo) * 100) : 0)
+const casas = (n) => Math.round(n * 10) / 10
 const gramas = (n) => `${Number(n).toLocaleString('pt-PT')} g`
 
 export default function EcraIngredientes() {
@@ -33,6 +47,7 @@ export default function EcraIngredientes() {
   const [versao, setVersao] = useState(0)
   const [aviso, setAviso] = useState(() => localizacao.state?.aviso ?? '')
   const [erroAcao, setErroAcao] = useState(null)
+  const [estat, setEstat] = useState(null) // todas as listas, para indicadores e gráficos
   const [aAprovar, setAAprovar] = useState(null)
   const [rejeitar, setRejeitar] = useState(null)
 
@@ -48,6 +63,47 @@ export default function EcraIngredientes() {
   }, [])
 
   useEffect(() => () => clearTimeout(temporizador.current), [])
+
+  useEffect(() => {
+    let ativo = true
+    carregarEstatisticasIngredientes().then(
+      (r) => ativo && setEstat(r),
+      () => {}, // sem estatísticas, a fila de revisão continua a funcionar
+    )
+    return () => {
+      ativo = false
+    }
+  }, [versao])
+
+  const resumo = useMemo(() => {
+    if (!estat) return null
+    const { pendentes, aprovados, rejeitados } = estat
+    const todos = pendentes.length + aprovados.length + rejeitados.length
+    const decididos = aprovados.length + rejeitados.length
+    const angolanos = aprovados.filter((i) => i.origem_angola).length
+    const comFoto = aprovados.filter((i) => i.imagem_url).length
+    const faixas = FAIXAS.map(([rotulo, de, ate]) => ({
+      rotulo: `${rotulo} g por 100 g`,
+      curto: rotulo,
+      valor: aprovados.filter((i) => i.carbo_100g >= de && i.carbo_100g < ate).length,
+    }))
+    const estados = ESTADOS.map((e) => ({ rotulo: e.texto, valor: aprovados.filter((i) => i.estado === e.valor).length, cor: COR_ESTADO[e.valor] }))
+    const top = [...aprovados]
+      .sort((a, b) => b.carbo_100g - a.carbo_100g)
+      .slice(0, 8)
+      .map((i) => ({ rotulo: `${i.nome_principal} (${nomeEstado(i.estado).toLowerCase()})`, valor: casas(i.carbo_100g), para: `/ingredientes/${i.id}` }))
+    return {
+      todos,
+      n: { pendente: pendentes.length, aprovado: aprovados.length, rejeitado: rejeitados.length },
+      taxa: pc(aprovados.length, decididos),
+      angolanos,
+      comFoto,
+      faixas,
+      estados,
+      top,
+      carboMedio: aprovados.length ? aprovados.reduce((t, i) => t + Number(i.carbo_100g), 0) / aprovados.length : 0,
+    }
+  }, [estat])
 
   useEffect(() => {
     let ativo = true
@@ -139,7 +195,7 @@ export default function EcraIngredientes() {
     : { pendente: 'Não há ingredientes por rever.', aprovado: 'Ainda não há ingredientes aprovados.', rejeitado: 'Não há ingredientes rejeitados.' }[status]
 
   return (
-    <main className="pagina">
+    <main className="pagina pagina-painel">
       <div className="pagina-topo">
         <div>
           <h1>Ingredientes</h1>
@@ -150,6 +206,85 @@ export default function EcraIngredientes() {
         </Link>
       </div>
 
+      {resumo && (
+        <>
+          <div className="indicadores">
+            <button type="button" className={resumo.n.pendente > 0 ? 'indicador destaque' : 'indicador'} aria-pressed={status === 'pendente'} onClick={() => mudar({ status: '' })}>
+              <span className="indicador-valor">{resumo.n.pendente}</span>
+              <span className="indicador-texto">Por rever</span>
+              <span className="indicador-extra">À espera de decisão</span>
+            </button>
+            <button type="button" className="indicador" aria-pressed={status === 'aprovado'} onClick={() => mudar({ status: 'aprovado' })}>
+              <span className="indicador-valor">{numero(resumo.n.aprovado)}</span>
+              <span className="indicador-texto">Aprovados</span>
+              <span className="indicador-extra">
+                {pc(resumo.angolanos, resumo.n.aprovado)} % de origem angolana · {pc(resumo.comFoto, resumo.n.aprovado)} % com foto
+              </span>
+            </button>
+            <button type="button" className="indicador" aria-pressed={status === 'rejeitado'} onClick={() => mudar({ status: 'rejeitado' })}>
+              <span className="indicador-valor">{resumo.n.rejeitado}</span>
+              <span className="indicador-texto">Rejeitados</span>
+              <span className="indicador-extra">Com o motivo registado</span>
+            </button>
+            <div className="indicador">
+              <span className="indicador-valor">{resumo.taxa} %</span>
+              <span className="indicador-texto">Taxa de aprovação</span>
+              <span className="indicador-extra">Carboidratos médios: {numero(casas(resumo.carboMedio))} g por 100 g</span>
+            </div>
+          </div>
+
+          <details className="ing-graficos" open>
+            <summary>Gráficos e estatísticas</summary>
+            <div className="graficos">
+              <CartaoGrafico
+                titulo="Ingredientes por estado de revisão"
+                nota={`${numero(resumo.todos)} ingredientes propostos até agora.`}
+                tabela={{
+                  colunas: ['Estado', 'Ingredientes'],
+                  linhas: [['Aprovados', numero(resumo.n.aprovado)], ['Por rever', numero(resumo.n.pendente)], ['Rejeitados', numero(resumo.n.rejeitado)]],
+                }}
+              >
+                <Pizza
+                  partes={[
+                    { rotulo: 'Aprovados', valor: resumo.n.aprovado, cor: COR.azul },
+                    { rotulo: 'Por rever', valor: resumo.n.pendente, cor: COR.laranja },
+                    { rotulo: 'Rejeitados', valor: resumo.n.rejeitado, cor: COR.aqua },
+                  ]}
+                  descricao="Ingredientes por estado de revisão"
+                  rotuloTotal="ingredientes"
+                />
+              </CartaoGrafico>
+
+              <CartaoGrafico
+                titulo="Aprovados por estado do alimento"
+                nota="Cru, cozido, seco ou frito."
+                tabela={{ colunas: ['Estado', 'Ingredientes'], linhas: resumo.estados.map((e) => [e.rotulo, numero(e.valor)]) }}
+              >
+                <BarraSegmentada partes={resumo.estados} descricao="Ingredientes aprovados por estado do alimento" />
+              </CartaoGrafico>
+
+              <CartaoGrafico
+                className="largo"
+                titulo="Carboidratos nos ingredientes aprovados"
+                nota="Quantos ingredientes há em cada faixa de gramas de carboidratos por 100 g."
+                tabela={{ colunas: ['Faixa', 'Ingredientes'], linhas: resumo.faixas.map((f) => [f.rotulo, numero(f.valor)]) }}
+              >
+                <Colunas dados={resumo.faixas} descricao="Ingredientes aprovados por faixa de carboidratos" />
+              </CartaoGrafico>
+
+              <CartaoGrafico
+                className="largo"
+                titulo="Os que têm mais carboidratos"
+                nota="Os 8 ingredientes aprovados com mais gramas de carboidratos por 100 g."
+                tabela={{ colunas: ['Ingrediente', 'g por 100 g'], linhas: resumo.top.map((t) => [t.rotulo, numero(t.valor)]) }}
+              >
+                <BarrasOrdenadas dados={resumo.top} unidade=" g" />
+              </CartaoGrafico>
+            </div>
+          </details>
+        </>
+      )}
+
       <nav className="separadores" aria-label="Estado da revisão">
         {SEPARADORES.map((s) => (
           <button
@@ -159,6 +294,7 @@ export default function EcraIngredientes() {
             onClick={() => mudar({ status: s.valor === 'pendente' ? '' : s.valor })}
           >
             {s.texto}
+            {resumo && <span className="ing-contagem">{resumo.n[s.valor]}</span>}
           </button>
         ))}
       </nav>

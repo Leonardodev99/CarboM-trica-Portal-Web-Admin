@@ -1,4 +1,5 @@
 import * as api from './mocks.js'
+import { todasAsPaginas } from './paginas.js'
 
 // Parâmetros indefinidos não vão no pedido
 const limpar = (p) => Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined && v !== ''))
@@ -20,4 +21,14 @@ export const removerImagem = (id) => api.removerImagemIngrediente(id)
 export async function calcularCarbo(id, gramas) {
   const [ingrediente, calculo] = await Promise.all([api.obterIngrediente(id), api.calcularCarboidratos(id, gramas)])
   return { ...calculo, ingrediente }
+}
+
+/**
+ * Estatísticas dos ingredientes. O contrato não tem endpoint de estatísticas: percorrem-se as três listas
+ * (`status=pendente|aprovado|rejeitado`, `limit=100`) e conta-se no browser.
+ */
+export async function carregarEstatisticasIngredientes() {
+  const pedir = (status) => todasAsPaginas((page) => api.listarIngredientes({ status, page, limit: 100 }))
+  const [pendentes, aprovados, rejeitados] = await Promise.all([pedir('pendente'), pedir('aprovado'), pedir('rejeitado')])
+  return { pendentes, aprovados, rejeitados }
 }

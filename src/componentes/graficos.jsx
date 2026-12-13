@@ -45,9 +45,9 @@ export function CartaoGrafico({ titulo, nota, className = '', children, tabela }
 
 // Teto "redondo" para o eixo: 5, 10, 15, 20, 30, 40, 50…
 function tetoRedondo(max) {
-  if (max <= 5) return 5
   const passo = max <= 20 ? 5 : max <= 50 ? 10 : max <= 200 ? 20 : 50
-  return Math.ceil(max / passo) * passo
+  const teto = Math.max(Math.ceil(max / passo) * passo, 5)
+  return teto % 2 ? teto + 1 : teto // par, para o eixo ter um valor inteiro a meio
 }
 
 /** Colunas: uma série, ao longo do tempo. Rotula o último valor e o pico; o resto fica na dica e na tabela. */
