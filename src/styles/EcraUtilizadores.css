@@ -60,3 +60,18 @@
   .lista-utilizadores .tabela td:first-child { grid-column: 1 / -1; }
   .lista-utilizadores .tabela .acoes { text-align: right; }
 }
+
+/* ---- Redesenho: ferramentas e filtros ---- */
+.pagina-painel .indicadores { margin-bottom: 18px; }
+.ul-ferramentas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 6px; }
+.ul-ferramentas .barra-pesquisa { flex: 1 1 320px; margin-bottom: 0; }
+.ul-filtros { display: flex; flex-wrap: wrap; gap: 8px; }
+.ul-filtro {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; font: inherit; font-size: 0.875rem;
+  color: var(--marinho); background: var(--branco); border: 1px solid var(--linha); border-radius: 999px;
+}
+.ul-filtro span { padding: 0 8px; font-size: 0.8125rem; font-weight: 600; color: var(--texto-suave); background: #eef2f8; border-radius: 999px; }
+.ul-filtro:hover { border-color: var(--azul); }
+.ul-filtro.ativo { color: var(--branco); background: var(--marinho); border-color: var(--marinho); }
+.ul-filtro.ativo span { color: var(--marinho); background: var(--nevoa); }
+.pagina-painel .lista-utilizadores { margin-top: 8px; }

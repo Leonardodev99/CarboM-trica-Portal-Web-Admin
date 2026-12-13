@@ -108,7 +108,7 @@ const usuarios = Array.from({ length: 45 }, (_, i) => ({
   id: `u-${i}`,
   nome: `${nomes[i % nomes.length]} ${i + 1}`,
   email: `pessoa${i + 1}@exemplo.com`,
-  papel: i === 0 ? 'admin' : i % 9 === 0 ? 'nutricionista' : 'usuario',
+  papel: i === 0 ? 'admin' : i % 9 === 0 ? 'nutricionista' : 'usuario', email_confirmado_em: i % 11 === 5 ? null : admin.email_confirmado_em,
   criado_em: dias(Math.round(Math.pow(i, 1.35) * 0.5)),
 }))
 
