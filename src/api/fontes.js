@@ -1,17 +1,11 @@
 import * as api from './mocks.js'
 import { listarIngredientes } from './ingredientes.js'
+import { todasAsPaginas } from './paginas.js'
 
 export const listarFontes = (params) => api.listarFontes(params)
 export const criarFonte = (dados) => api.criarFonte(dados)
 export const atualizarFonte = (id, dados) => api.atualizarFonte(id, dados)
 export const apagarFonte = (id) => api.apagarFonte(id)
-
-// Percorre todas as páginas de uma lista (o contrato limita a 100 por página)
-async function todasAsPaginas(pedir) {
-  const primeira = await pedir(1)
-  const resto = await Promise.all(Array.from({ length: Math.max(primeira.paginas - 1, 0) }, (_, k) => pedir(k + 2)))
-  return [primeira, ...resto].flatMap((r) => r.dados)
-}
 
 /**
  * Tudo o que a tela de fontes mostra. Não há endpoint de estatísticas nem filtro por fonte em /ingredientes:
