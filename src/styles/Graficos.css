@@ -62,3 +62,16 @@
   .col-rotulos span:nth-child(even) { visibility: hidden; }
   .barras-ordenadas li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 }
+
+/* ---- Pizza ---- */
+.pizza { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 28px; }
+.pizza-svg { flex: none; width: 200px; height: 200px; }
+.pizza-fatia { outline: none; }
+.pizza-fatia:hover, .pizza-fatia:focus-visible { filter: brightness(1.08); }
+.pizza-fatia:focus-visible { stroke: var(--marinho); }
+.pizza-texto { font-size: 13px; font-weight: 600; pointer-events: none; }
+.pizza-legenda { flex: 1 1 160px; display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 0.9375rem; }
+.pizza-legenda li { display: flex; align-items: center; gap: 10px; }
+.pizza-legenda .seg-chave { flex: none; width: 12px; height: 12px; border-radius: 3px; }
+.pizza-nome { flex: 1; }
+.pizza-legenda .pizza-total { padding-top: 8px; font-size: 0.875rem; color: var(--texto-suave); border-top: 1px solid var(--linha); }

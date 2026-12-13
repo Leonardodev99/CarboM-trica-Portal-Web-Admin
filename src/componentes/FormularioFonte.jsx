@@ -8,6 +8,7 @@ export default function FormularioFonte({ fonte, aoFechar, aoGuardar }) {
   const [nome, setNome] = useState(fonte?.nome ?? '')
   const [nivel, setNivel] = useState(fonte?.nivel_confianca ?? 'alto')
   const [referencia, setReferencia] = useState(fonte?.referencia ?? '')
+  const [site, setSite] = useState(fonte?.site_oficial ?? '')
   const [ano, setAno] = useState(fonte?.ano ?? '')
   const [erro, setErro] = useState(null)
   const [aGuardar, setAGuardar] = useState(false)
@@ -20,6 +21,7 @@ export default function FormularioFonte({ fonte, aoFechar, aoGuardar }) {
       nome,
       nivel_confianca: nivel,
       referencia: referencia.trim() || null,
+      site_oficial: site.trim() || null,
       ano: ano === '' ? null : Number(ano),
     }
     try {
@@ -66,6 +68,11 @@ export default function FormularioFonte({ fonte, aoFechar, aoGuardar }) {
         <div className="campo">
           <label htmlFor="fonte-ref">Referência (opcional)</label>
           <input id="fonte-ref" value={referencia} onChange={(e) => setReferencia(e.target.value)} />
+        </div>
+
+        <div className="campo">
+          <label htmlFor="fonte-site">Site oficial (opcional)</label>
+          <input id="fonte-site" type="url" inputMode="url" placeholder="https://…" value={site} onChange={(e) => setSite(e.target.value)} />
         </div>
 
         <div className="campo">

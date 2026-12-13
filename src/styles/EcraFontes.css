@@ -43,3 +43,31 @@
 
 .ligacao-botao-pequeno { display: inline-block; text-decoration: none; }
 .voltar { display: inline-block; margin-bottom: 14px; font-size: 0.875rem; color: var(--azul); }
+
+/* ---- Redesenho: cartões das fontes ---- */
+.fonte-nome-grande { font-size: 1.5rem; line-height: 1.3; overflow-wrap: anywhere; }
+.fontes-filtros { margin: 22px 0 14px; }
+.fontes-grelha { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.fonte-cartao {
+  display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 20px;
+  background: var(--branco); border: 1px solid var(--linha); border-radius: 12px;
+}
+.fonte-cartao header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.fonte-cartao h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; overflow-wrap: anywhere; }
+.fonte-ref { margin: 0; font-size: 0.875rem; line-height: 1.4; color: var(--texto-suave); }
+.fonte-site { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 0; font-size: 0.9375rem; }
+.fonte-site a { color: var(--azul); overflow-wrap: anywhere; }
+.fonte-sem-site { color: var(--texto-suave); font-size: 0.875rem; }
+.fonte-ano { font-size: 0.875rem; color: var(--texto-suave); }
+.fonte-uso { margin-top: auto; padding-top: 6px; }
+.fonte-uso-linha { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; }
+.fonte-uso-linha strong { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; }
+.fonte-uso-linha span { font-size: 0.875rem; color: var(--texto-suave); }
+.fonte-uso-linha .fonte-pend { margin-left: auto; padding: 2px 8px; color: #8a4a0c; background: #fdeedd; border-radius: 999px; font-size: 0.8125rem; }
+.fonte-trilho { display: block; height: 8px; background: #eef2f8; border-radius: 4px; overflow: hidden; }
+.fonte-trilho span { display: block; height: 100%; min-width: 2px; border-radius: 4px; }
+.fonte-cartao footer { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--linha); }
+.fonte-cartao footer .secundario-pequeno { margin-right: 0; }
+.fonte-cartao footer .perigo { margin-left: auto; }
+.fonte-cartao footer { gap: 6px; }
+.fonte-cartao footer .secundario-pequeno, .fonte-cartao footer .perigo { padding: 7px 10px; }

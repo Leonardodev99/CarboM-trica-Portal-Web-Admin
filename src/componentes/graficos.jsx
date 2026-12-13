@@ -143,3 +143,77 @@ export function BarraSegmentada({ partes, descricao }) {
     </div>
   )
 }
+
+/** Pizza: um todo dividido em poucas partes (até 6). O valor e a percentagem estão na dica, na legenda e na tabela. */
+export function Pizza({ partes, descricao, rotuloTotal = 'no total' }) {
+  const dica = useDica()
+  const total = partes.reduce((t, p) => t + p.valor, 0)
+  const R = 90
+  const C = 100
+  const presentes = partes.filter((p) => p.valor > 0)
+  const fatias = presentes.map((p, k) => {
+      const antes = presentes.slice(0, k).reduce((t, x) => t + x.valor, 0)
+      const inicio = antes / total
+      const fim = (antes + p.valor) / total
+      const ponto = (f, r = R) => [C + r * Math.sin(f * 2 * Math.PI), C - r * Math.cos(f * 2 * Math.PI)]
+      const [x1, y1] = ponto(inicio)
+      const [x2, y2] = ponto(fim)
+      const meio = ponto((inicio + fim) / 2, R * 0.62)
+      // uma só fatia ocupa o círculo inteiro
+      const d =
+        fim - inicio >= 0.9999
+          ? `M ${C} ${C - R} A ${R} ${R} 0 1 1 ${C - 0.01} ${C - R} Z`
+          : `M ${C} ${C} L ${x1} ${y1} A ${R} ${R} 0 ${fim - inicio > 0.5 ? 1 : 0} 1 ${x2} ${y2} Z`
+      return { ...p, d, meio, parte: p.valor / total }
+  })
+  if (total === 0) return <p className="grafico-nota">Ainda não há dados para mostrar.</p>
+  return (
+    <div className="pizza">
+      <svg viewBox="0 0 200 200" role="group" aria-label={descricao} className="pizza-svg">
+        {fatias.map((f) => (
+          <path
+            key={f.rotulo}
+            d={f.d}
+            fill={f.cor}
+            stroke="#fff"
+            strokeWidth="2"
+            className="pizza-fatia"
+            {...dica.alvo(f.rotulo, `${numero(f.valor)} (${Math.round(f.parte * 100)} %)`)}
+            aria-label={`${f.rotulo}: ${f.valor}`}
+          />
+        ))}
+        {fatias.map(
+          (f) =>
+            f.parte >= 0.1 && (
+              <text
+                key={f.rotulo}
+                x={f.meio[0]}
+                y={f.meio[1]}
+                textAnchor="middle"
+                dominantBaseline="central"
+                className="pizza-texto"
+                fill={TEXTO_ESCURO.has(f.cor) ? '#0b0b0b' : '#fff'}
+              >
+                {Math.round(f.parte * 100)} %
+              </text>
+            ),
+        )}
+      </svg>
+      <ul className="pizza-legenda">
+        {partes.map((p) => (
+          <li key={p.rotulo}>
+            <span className="seg-chave" style={{ background: p.cor }} />
+            <span className="pizza-nome">{p.rotulo}</span>
+            <strong>{numero(p.valor)}</strong>
+          </li>
+        ))}
+        <li className="pizza-total">
+          <span>
+            {numero(total)} {rotuloTotal}
+          </span>
+        </li>
+      </ul>
+      {dica.elemento}
+    </div>
+  )
+}

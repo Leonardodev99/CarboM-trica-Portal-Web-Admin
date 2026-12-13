@@ -26,7 +26,7 @@ export default function EcraImportar() {
   const [erroFontes, setErroFontes] = useState(null)
   const [versao, setVersao] = useState(0)
 
-  const [fonteId, setFonteId] = useState('')
+  const [fonteId, setFonteId] = useState(() => new URLSearchParams(window.location.search).get('fonte') ?? '')
   const [ficheiro, setFicheiro] = useState(null)
   const [chaveInput, setChaveInput] = useState(0) // muda para limpar o seletor de ficheiro
   const [relatorio, setRelatorio] = useState(null) // { dados, nada }

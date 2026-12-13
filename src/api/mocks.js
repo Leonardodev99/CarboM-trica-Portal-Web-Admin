@@ -169,14 +169,13 @@ export async function apagarUsuario(id) {
 // ---------- Fontes de dados ----------
 let proximaFonte = 7
 const fontes = [
-  { id: 'f-1', nome: 'TACO', referencia: 'Tabela Brasileira de Composição de Alimentos', ano: 2011, nivel_confianca: 'alto' },
-  { id: 'f-2', nome: 'USDA FoodData Central', referencia: 'Departamento de Agricultura dos EUA', ano: 2023, nivel_confianca: 'alto' },
-  { id: 'f-3', nome: 'INSA Portugal', referencia: 'Tabela da Composição de Alimentos', ano: 2021, nivel_confianca: 'alto' },
+  { id: 'f-1', nome: 'TACO', site_oficial: 'https://www.nepa.unicamp.br/taco/', referencia: 'Tabela Brasileira de Composição de Alimentos', ano: 2011, nivel_confianca: 'alto' },
+  { id: 'f-2', nome: 'USDA FoodData Central', site_oficial: 'https://fdc.nal.usda.gov/', referencia: 'Departamento de Agricultura dos EUA', ano: 2023, nivel_confianca: 'alto' },
+  { id: 'f-3', nome: 'INSA Portugal', site_oficial: 'https://portfir.insa.pt/', referencia: 'Tabela da Composição de Alimentos', ano: 2021, nivel_confianca: 'alto' },
   { id: 'f-4', nome: 'Levantamento piloto Luanda', referencia: 'Recolha da equipa em mercados de Luanda', ano: 2026, nivel_confianca: 'medio' },
   { id: 'f-5', nome: 'Rótulos de fabricantes', referencia: null, ano: null, nivel_confianca: 'baixo' },
   { id: 'f-6', nome: 'Contribuições da comunidade', referencia: null, ano: 2026, nivel_confianca: 'baixo' },
 ]
-const fontesEmUso = new Set(['f-1', 'f-2', 'f-4'])
 const NIVEIS = ['alto', 'medio', 'baixo']
 
 function validarFonte(d) {
@@ -187,9 +186,14 @@ function validarFonte(d) {
   if (d.ano != null && (!Number.isInteger(d.ano) || d.ano < 1900 || d.ano > 2100)) {
     detalhes.push('O ano deve ser um número entre 1900 e 2100')
   }
+  const site = typeof d.site_oficial === 'string' ? d.site_oficial.trim() : ''
+  if (site && (site.length > 300 || !/^https?:\/\/[^\s/]+\.[^\s/]+/i.test(site))) {
+    detalhes.push('O site oficial deve ser um endereço http:// ou https:// válido')
+  }
   if (detalhes.length) throw new ErroApi(400, { erro: 'Dados inválidos', detalhes })
   return {
     nome,
+    site_oficial: site || null,
     nivel_confianca: d.nivel_confianca,
     referencia: d.referencia?.trim() || null,
     ano: d.ano ?? null,
@@ -238,7 +242,7 @@ export async function apagarFonte(id) {
   await atraso()
   const i = fontes.findIndex((f) => f.id === id)
   if (i < 0) throw new ErroApi(404, { erro: 'Fonte de dados não encontrada' })
-  if (fontesEmUso.has(id)) {
+  if (ingredientes.some((x) => x.fonte_dados_id === id)) {
     throw new ErroApi(409, { erro: 'Não é possível apagar: a fonte tem ingredientes associados' })
   }
   fontes.splice(i, 1)
