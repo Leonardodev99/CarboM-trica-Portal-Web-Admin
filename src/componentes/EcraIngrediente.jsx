@@ -159,6 +159,9 @@ export default function EcraIngrediente() {
           </p>
         </div>
         <div className="acoes-ficha">
+          <Link className="secundario-pequeno grande ligacao-botao-pequeno" to={`/ingredientes/calculadora?ingrediente=${id}`}>
+            Calcular carboidratos
+          </Link>
           {ing.status !== 'aprovado' && (
             <button
               type="button"

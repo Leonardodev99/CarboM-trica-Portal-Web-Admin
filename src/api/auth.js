@@ -6,6 +6,7 @@ const CHAVE = 'carbometrica.refresh_token'
 let tokenAcesso = null // só em memória
 let usuarioAtual = null
 let emCurso = null
+const ouvintes = new Set()
 
 function limparSessao() {
   tokenAcesso = null
@@ -75,3 +76,21 @@ export function restaurarSessao() {
 
 /** O admin com sessão aberta nesta página, ou null. */
 export const obterUsuario = () => usuarioAtual
+
+/** Para os ecrãs reagirem quando o nome, o email ou a foto mudam (useSyncExternalStore). */
+export function seguirUsuario(ouvinte) {
+  ouvintes.add(ouvinte)
+  return () => ouvintes.delete(ouvinte)
+}
+
+/** Atualiza o admin em memória depois de mudar a conta. */
+export function definirUsuario(usuario) {
+  usuarioAtual = { ...usuario }
+  ouvintes.forEach((o) => o())
+}
+
+/** Guarda o par novo de tokens (a mudança de senha devolve um, e o anterior deixa de valer). */
+export function guardarPar({ token, refresh_token: refreshToken }) {
+  tokenAcesso = token
+  sessionStorage.setItem(CHAVE, refreshToken)
+}

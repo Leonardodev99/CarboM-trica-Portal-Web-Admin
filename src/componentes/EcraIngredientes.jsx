@@ -140,8 +140,15 @@ export default function EcraIngredientes() {
 
   return (
     <main className="pagina">
-      <h1>Ingredientes</h1>
-      <p className="pagina-nota">{erro ? '' : (nota || 'A carregar…')}</p>
+      <div className="pagina-topo">
+        <div>
+          <h1>Ingredientes</h1>
+          <p className="pagina-nota">{erro ? '' : (nota || 'A carregar…')}</p>
+        </div>
+        <Link className="secundario-pequeno ligacao-botao-pequeno" to="/ingredientes/calculadora">
+          Calcular carboidratos
+        </Link>
+      </div>
 
       <nav className="separadores" aria-label="Estado da revisão">
         {SEPARADORES.map((s) => (
@@ -240,16 +247,27 @@ export default function EcraIngredientes() {
                   {lista.dados.map((i) => (
                     <tr key={i.id}>
                       <td>
-                        <Link className="ligacao" to={`/ingredientes/${i.id}`}>
-                          {i.nome_principal}
-                        </Link>
-                        <small>
-                          {nomeEstado(i.estado)}
-                          {nomesCategorias[i.categoria_id] ? ` · ${nomesCategorias[i.categoria_id]}` : ''}
-                        </small>
-                        {i.status === 'rejeitado' && i.motivo_rejeicao && (
-                          <small className="motivo">Motivo: {i.motivo_rejeicao}</small>
-                        )}
+                        <div className="com-miniatura">
+                          {i.imagem_url ? (
+                            <img className="miniatura" src={i.imagem_url} alt="" loading="lazy" />
+                          ) : (
+                            <span className="miniatura sem-foto" aria-hidden="true">
+                              {i.nome_principal[0]}
+                            </span>
+                          )}
+                          <div>
+                            <Link className="ligacao" to={`/ingredientes/${i.id}`}>
+                              {i.nome_principal}
+                            </Link>
+                            <small>
+                              {nomeEstado(i.estado)}
+                              {nomesCategorias[i.categoria_id] ? ` · ${nomesCategorias[i.categoria_id]}` : ''}
+                            </small>
+                            {i.status === 'rejeitado' && i.motivo_rejeicao && (
+                              <small className="motivo">Motivo: {i.motivo_rejeicao}</small>
+                            )}
+                          </div>
+                        </div>
                       </td>
                       <td>{gramas(i.carbo_100g)}</td>
                       <td className="col-criado">{gramas(i.fibra_100g)}</td>

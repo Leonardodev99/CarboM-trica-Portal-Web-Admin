@@ -1,0 +1,46 @@
+.conta { display: grid; gap: 16px; max-width: 760px; }
+.conta .cartao h2 { margin-bottom: 4px; }
+.cartao-nota { margin: 0 0 16px; font-size: 0.875rem; line-height: 1.5; color: var(--texto-suave); }
+
+.perfil-foto { display: flex; align-items: center; gap: 18px; margin-bottom: 22px; }
+.avatar, .perfil-foto img {
+  flex: none; width: 84px; height: 84px; border-radius: 50%; object-fit: cover;
+}
+.avatar {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.75rem; font-weight: 600; color: var(--marinho); background: var(--nevoa);
+}
+.perfil-foto .imagem-acoes { margin: 0 0 6px; }
+.perfil-foto .cartao-vazio { margin: 0; }
+
+.form-conta { display: grid; gap: 14px; }
+.form-conta .campo { display: flex; flex-direction: column; gap: 6px; max-width: 420px; }
+.form-conta label { font-size: 0.875rem; font-weight: 500; }
+.form-conta input {
+  height: 44px; padding: 0 12px; font: inherit; color: var(--marinho);
+  background: var(--branco); border: 1px solid #8798b5; border-radius: 8px;
+}
+.form-conta .campo-nota { font-size: 0.8125rem; color: var(--texto-suave); }
+.form-conta .botoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.form-conta .botao-principal:disabled { cursor: default; opacity: 0.55; }
+.form-conta .dialogo-erro, .cartao .dialogo-erro { max-width: 520px; margin: 0; }
+
+.caixa-codigo { max-width: 520px; padding: 14px 16px; background: #fdeedd; border-radius: 10px; }
+.caixa-codigo p { margin: 0 0 12px; line-height: 1.5; color: #5c3306; }
+.caixa-codigo .linha { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.caixa-codigo .campo { max-width: 180px; }
+.caixa-codigo input { letter-spacing: 0.2em; text-align: center; }
+
+.sessoes { margin: 0 0 16px; padding: 0; list-style: none; }
+.sessoes li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--linha); }
+.sessoes li:first-child { border-top: 0; padding-top: 0; }
+.sessao-nome { margin: 0 0 2px; font-weight: 600; }
+.sessao-nome .selo-mod { margin-left: 8px; font-weight: 500; }
+.sessoes small { display: block; color: var(--texto-suave); }
+.sessoes .secundario-pequeno { margin: 0; flex: none; }
+.cartao .painel-erro { margin: 0; }
+
+@media (max-width: 600px) {
+  .perfil-foto { flex-direction: column; align-items: flex-start; }
+  .sessoes li { flex-direction: column; align-items: flex-start; }
+}

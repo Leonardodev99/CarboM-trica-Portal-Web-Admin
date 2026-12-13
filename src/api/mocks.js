@@ -27,6 +27,7 @@ const admin = {
 
 // Contas de teste (todas com a senha abaixo)
 const SENHA = 'senha12345'
+let senhaAdmin = SENHA
 const contas = {
   [admin.email]: admin,
   'ana@exemplo.com': { ...admin, nome: 'Ana Silva', email: 'ana@exemplo.com', papel: 'usuario' },
@@ -53,7 +54,7 @@ export async function login(email, senha) {
   }
 
   const usuario = contas[chave]
-  if (!usuario || senha !== SENHA) {
+  if (!usuario || senha !== (usuario.email === admin.email ? senhaAdmin : SENHA)) {
     falhas[chave] = [...recentes, Date.now()]
     throw new ErroApi(401, { erro: 'Email ou senha inválidos' })
   }
@@ -63,7 +64,7 @@ export async function login(email, senha) {
       codigo: 'EMAIL_NAO_CONFIRMADO',
     })
   }
-  return { token: 'mock-token', refresh_token: `mock-refresh-${Date.now()}`, usuario }
+  return { token: 'mock-token', refresh_token: `mock-refresh-${Date.now()}`, usuario: { ...usuario } }
 }
 
 // POST /auth/logout
@@ -84,7 +85,7 @@ export async function refresh(refreshToken) {
 // GET /auth/me
 export async function me() {
   await atraso()
-  return admin
+  return { ...admin }
 }
 
 // ---------- Listas paginadas ----------
@@ -440,6 +441,17 @@ ingredientesAprovados.forEach((i, n) => {
 })
 ingredientesAprovados.find((i) => i.id === 'ia-c-2-0').fonte_dados_id = null // Mandioca (cru), sem fonte
 
+// Imagens de exemplo (SVG), só para a lista mostrar miniaturas; a API devolve o endereço de uma foto real
+const imagemDeExemplo = (nome, n) => {
+  const cores = ['#e07a26', '#3274b4', '#5a9e6f', '#c9553d', '#8a6bb0']
+  const cor = cores[n % cores.length]
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="${cor}"/><circle cx="48" cy="48" r="30" fill="#fff" fill-opacity=".25"/><text x="48" y="62" font-family="sans-serif" font-size="40" font-weight="700" fill="#fff" text-anchor="middle">${nome[0].toUpperCase()}</text></svg>`
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
+}
+ingredientesAprovados.forEach((i, n) => {
+  if (n % 3 === 1) i.imagem_url = imagemDeExemplo(i.nome_principal, n)
+})
+
 const pendentes = alimentos.map(([nome, estado, categoria], i) => ({
   id: `ip-${i}`, nome_principal: nome, estado,
   carbo_100g: 10 + i * 3, fibra_100g: 1 + (i % 4), indice_glicemico: null,
@@ -780,4 +792,238 @@ export async function dispensarDenuncias(id) {
     if (d.status === 'aberta') Object.assign(d, { status: 'resolvida', resolucao: 'dispensada', resolvida_em: agora })
   })
   return { id: r.id, denuncias_dispensadas: n }
+}
+
+// ---------- A minha conta ----------
+export const CODIGO_EMAIL = '123456' // o código "enviado" por email nos mocks
+let emailPendente = null // { email, tentativas, pedidoEm }
+
+const agoraMenos = (min) => new Date(Date.now() - min * 60000).toISOString()
+const sessoes = [
+  { id: 's-0', user_agent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', entrou_em: agoraMenos(25), ultima_renovacao_em: agoraMenos(1), expira_em: dias(-30), atual: true },
+  { id: 's-1', user_agent: 'CarboMetrica/1.2 (iPhone; iOS 18.1)', entrou_em: dias(3), ultima_renovacao_em: agoraMenos(90), expira_em: dias(-27), atual: false },
+  { id: 's-2', user_agent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0', entrou_em: dias(9), ultima_renovacao_em: dias(2), expira_em: dias(-21), atual: false },
+  { id: 's-3', user_agent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15', entrou_em: dias(14), ultima_renovacao_em: dias(11), expira_em: dias(-16), atual: false },
+]
+
+// PUT /users/:id (a própria conta)
+export async function atualizarMinhaConta({ nome, email }) {
+  await atraso()
+  const detalhes = []
+  if (nome !== undefined && (typeof nome !== 'string' || nome.trim().length < 2 || nome.trim().length > 150)) {
+    detalhes.push('O nome deve ter entre 2 e 150 caracteres')
+  }
+  const novo = typeof email === 'string' ? email.trim().toLowerCase() : undefined
+  if (email !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(novo ?? '')) detalhes.push('Email inválido')
+  if (detalhes.length) throw new ErroApi(400, { erro: 'Dados inválidos', detalhes })
+
+  const mudaEmail = novo !== undefined && novo !== admin.email.toLowerCase()
+  if (mudaEmail && (usuarios.some((u) => u.email.toLowerCase() === novo) || Object.keys(contas).includes(novo))) {
+    throw new ErroApi(409, { erro: 'Já existe uma conta com este email' })
+  }
+
+  // Só grava depois de tudo validado: se o pedido falha, o nome também não muda
+  if (nome !== undefined) {
+    admin.nome = nome.trim()
+    usuarios[0].nome = admin.nome
+  }
+  if (!mudaEmail) return { ...admin }
+
+  // O email não muda já: vai um código para o endereço novo (no máximo 1 por minuto)
+  if (!emailPendente || emailPendente.email !== novo || Date.now() - emailPendente.pedidoEm > 60000) {
+    emailPendente = { email: novo, tentativas: 0, pedidoEm: Date.now() }
+  }
+  return { ...admin, email_pendente: emailPendente.email }
+}
+
+// POST /users/me/email/confirmar
+export async function confirmarNovoEmail(codigo) {
+  await atraso()
+  const invalido = () => new ErroApi(400, { erro: 'Código inválido ou expirado' })
+  if (!emailPendente || emailPendente.tentativas >= 5) throw invalido()
+  if (String(codigo).trim() !== CODIGO_EMAIL) {
+    emailPendente.tentativas += 1
+    if (emailPendente.tentativas >= 5) emailPendente = null // ao fim de 5 tentativas o código morre
+    throw invalido()
+  }
+  admin.email = emailPendente.email
+  usuarios[0].email = admin.email
+  admin.email_confirmado_em = new Date().toISOString()
+  emailPendente = null
+  return { ...admin }
+}
+
+// PUT /users/me/senha
+export async function mudarMinhaSenha({ senha_atual: atual, nova_senha: nova }) {
+  await atraso()
+  const detalhes = []
+  if (typeof nova !== 'string' || nova.length < 8 || nova.length > 72) detalhes.push('A nova senha deve ter entre 8 e 72 caracteres')
+  if (detalhes.length) throw new ErroApi(400, { erro: 'Dados inválidos', detalhes })
+  if (atual !== senhaAdmin) throw new ErroApi(400, { erro: 'A senha atual está incorreta' })
+  senhaAdmin = nova
+  sessoes.splice(0, sessoes.length, ...sessoes.filter((s) => s.atual)) // as outras sessões terminam
+  return { mensagem: 'Senha alterada com sucesso', token: 'mock-token', refresh_token: `mock-refresh-${Date.now()}` }
+}
+
+// POST /users/me/foto
+export async function enviarMinhaFoto(ficheiro) {
+  await atraso()
+  if (ficheiro.size > 5 * 1024 * 1024) throw new ErroApi(413, { erro: 'Ficheiro demasiado grande' })
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(ficheiro.type)) {
+    throw new ErroApi(400, { erro: 'A imagem tem de ser PNG, JPEG ou WEBP' })
+  }
+  if (admin.foto_url?.startsWith('blob:')) URL.revokeObjectURL(admin.foto_url)
+  admin.foto = `${crypto.randomUUID()}.${ficheiro.type.split('/')[1]}`
+  admin.foto_url = URL.createObjectURL(ficheiro) // só nos mocks; a API devolve um endereço público
+  return { ...admin }
+}
+
+// DELETE /users/me/foto
+export async function removerMinhaFoto() {
+  await atraso()
+  if (admin.foto_url?.startsWith('blob:')) URL.revokeObjectURL(admin.foto_url)
+  admin.foto = null
+  admin.foto_url = null
+}
+
+// GET /auth/sessoes (a mais recente primeiro)
+export async function listarSessoes() {
+  await atraso()
+  if (cenario === 'erro-lista') throw new ErroApi(500, { erro: 'Erro interno do servidor' })
+  return [...sessoes].sort((a, b) => quando(b.ultima_renovacao_em) - quando(a.ultima_renovacao_em)).map((s) => ({ ...s }))
+}
+
+// DELETE /auth/sessoes/:id
+export async function terminarSessao(id) {
+  await atraso()
+  const i = sessoes.findIndex((s) => s.id === id)
+  if (i < 0) throw new ErroApi(404, { erro: 'Sessão não encontrada' })
+  sessoes.splice(i, 1)
+}
+
+// DELETE /auth/sessoes (todas menos a atual)
+export async function terminarOutrasSessoes() {
+  await atraso()
+  const outras = sessoes.filter((s) => !s.atual).length
+  sessoes.splice(0, sessoes.length, ...sessoes.filter((s) => s.atual))
+  return { terminadas: outras }
+}
+
+// ---------- Utilizadores: dados, perfil de saúde e progresso (vistos pelo admin) ----------
+// ATENÇÃO: o contrato não descreve estas respostas. Os campos vêm da documentação técnica
+// (tabela perfil_saude); os valores de `tipo_diabetes` e o formato do progresso são suposições.
+export const TIPOS_DIABETES = ['tipo_1', 'tipo_2', 'gestacional', 'pre_diabetes']
+
+const perfis = new Map()
+usuarios.forEach((u, n) => {
+  if (n % 4 === 3) return // alguns utilizadores ainda não definiram o perfil
+  perfis.set(u.id, {
+    usuario_id: u.id, tipo_diabetes: TIPOS_DIABETES[n % 4], peso_kg: 55 + ((n * 3) % 40),
+    meta_carbo_dia_g: 150 + (n % 5) * 25, meta_carbo_refeicao_g: 40 + (n % 4) * 10,
+    definido_por: n % 3 === 0 ? 'medico' : 'proprio',
+  })
+})
+
+const procurarUsuario = (id) => {
+  const u = usuarios.find((x) => x.id === id)
+  if (!u) throw new ErroApi(404, { erro: 'Utilizador não encontrado' })
+  return u
+}
+
+// PUT /users/:id (admin a editar outra pessoa: o email muda logo e fica confirmado)
+export async function atualizarUsuario(id, { nome, email }) {
+  await atraso()
+  if (id === admin.id) throw new ErroApi(400, { erro: 'Edita os teus próprios dados em A minha conta' })
+  const u = procurarUsuario(id)
+  const detalhes = []
+  if (nome !== undefined && (typeof nome !== 'string' || nome.trim().length < 2 || nome.trim().length > 150)) {
+    detalhes.push('O nome deve ter entre 2 e 150 caracteres')
+  }
+  const novo = typeof email === 'string' ? email.trim().toLowerCase() : undefined
+  if (email !== undefined && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(novo ?? '')) detalhes.push('Email inválido')
+  if (detalhes.length) throw new ErroApi(400, { erro: 'Dados inválidos', detalhes })
+  const mudaEmail = novo !== undefined && novo !== u.email.toLowerCase()
+  if (mudaEmail && (usuarios.some((o) => o.email.toLowerCase() === novo) || Object.keys(contas).includes(novo))) {
+    throw new ErroApi(409, { erro: 'Já existe uma conta com este email' })
+  }
+  if (nome !== undefined) u.nome = nome.trim()
+  if (mudaEmail) {
+    u.email = novo
+    u.email_confirmado_em ??= new Date().toISOString()
+  }
+  return { ...u }
+}
+
+// GET /users/:id/perfil
+export async function obterPerfilSaude(id) {
+  await atraso()
+  procurarUsuario(id)
+  const p = perfis.get(id)
+  if (!p) throw new ErroApi(404, { erro: 'Perfil de saúde ainda não definido' })
+  return { ...p }
+}
+
+// PUT /users/:id/perfil (cria ou atualiza)
+export async function atualizarPerfilSaude(id, dados) {
+  await atraso()
+  procurarUsuario(id)
+  const anterior = perfis.get(id)
+  const detalhes = []
+  const entre = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max
+  if (dados.tipo_diabetes !== undefined && !TIPOS_DIABETES.includes(dados.tipo_diabetes)) {
+    detalhes.push(`tipo_diabetes deve ser ${TIPOS_DIABETES.map((t) => `'${t}'`).join(', ')}`)
+  }
+  if (!anterior && dados.tipo_diabetes === undefined) detalhes.push('tipo_diabetes é obrigatório')
+  if (dados.peso_kg != null && !entre(dados.peso_kg, 1, 500)) detalhes.push('O peso deve estar entre 1 e 500 kg')
+  if (dados.meta_carbo_dia_g != null && !entre(dados.meta_carbo_dia_g, 1, 1000)) detalhes.push('A meta diária deve estar entre 1 e 1000 g')
+  if (dados.meta_carbo_refeicao_g != null && !entre(dados.meta_carbo_refeicao_g, 1, 1000)) detalhes.push('A meta por refeição deve estar entre 1 e 1000 g')
+  if (detalhes.length) throw new ErroApi(400, { erro: 'Dados inválidos', detalhes })
+
+  const novo = { usuario_id: id, tipo_diabetes: null, peso_kg: null, meta_carbo_dia_g: null, meta_carbo_refeicao_g: null, definido_por: 'proprio', ...anterior, ...dados }
+  const metasMudaram = ['meta_carbo_dia_g', 'meta_carbo_refeicao_g'].some((k) => novo[k] !== (anterior?.[k] ?? null))
+  // Quem muda as metas de outra pessoa passa a ser "médico"; só muda se as metas mudarem de facto
+  if (metasMudaram && id !== admin.id) novo.definido_por = 'medico'
+  perfis.set(id, novo)
+  return { ...novo }
+}
+
+// GET /users/:id/perfil/progresso (os últimos 7 dias face às metas)
+export async function obterProgressoPerfil(id) {
+  await atraso()
+  procurarUsuario(id)
+  const p = perfis.get(id)
+  if (!p?.meta_carbo_dia_g) throw new ErroApi(404, { erro: 'Perfil de saúde ainda não definido' })
+  const n = usuarios.findIndex((u) => u.id === id)
+  const lista = Array.from({ length: 7 }, (_, k) => {
+    const d = 6 - k
+    const fator = d === 0 ? 0.35 + ((n * 5) % 4) / 10 : 0.5 + ((n * 7 + d * 13) % 9) / 10
+    const total = Math.round(p.meta_carbo_dia_g * fator * 10) / 10
+    return {
+      data: dias(d).slice(0, 10), total_g: total,
+      percentagem_da_meta: Math.round((total / p.meta_carbo_dia_g) * 1000) / 10, acima_da_meta: total > p.meta_carbo_dia_g,
+    }
+  })
+  const soma = lista.reduce((t, x) => t + x.total_g, 0)
+  return {
+    meta_carbo_dia_g: p.meta_carbo_dia_g, meta_carbo_refeicao_g: p.meta_carbo_refeicao_g,
+    dias: lista, media_dia_g: Math.round((soma / 7) * 10) / 10, dias_acima_da_meta: lista.filter((x) => x.acima_da_meta).length,
+  }
+}
+
+// GET /ingredientes/:id/calcular?gramas=
+// Formato igual ao da API real (exemplo do Insomnia): o nome do ingrediente, não o id.
+export async function calcularCarboidratos(id, gramas) {
+  await atraso()
+  const i = procurarIngrediente(id)
+  const g = Number(String(gramas ?? '').replace(',', '.'))
+  if (!Number.isFinite(g) || g <= 0 || g > 100000) {
+    throw new ErroApi(400, { erro: 'Dados inválidos', detalhes: ['gramas deve ser um número maior que 0'] })
+  }
+  const arredondar = (n) => Math.round(n * 100) / 100
+  return {
+    ingrediente: i.nome_principal, estado: i.estado, gramas: g,
+    carbo_g: arredondar((i.carbo_100g * g) / 100),
+    carbo_liquido_g: arredondar((Math.max(i.carbo_100g - (i.fibra_100g ?? 0), 0) * g) / 100),
+    aprovado: i.status === 'aprovado',
+  }
 }

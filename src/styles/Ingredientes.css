@@ -65,3 +65,11 @@
 @media (max-width: 700px) {
   .tabela .aprovar { margin: 0 6px 6px 0; }
 }
+
+/* Lista: miniatura de cada ingrediente */
+.com-miniatura { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.miniatura { flex: none; width: 48px; height: 48px; object-fit: cover; border-radius: 10px; background: #e3e9f3; }
+.miniatura.sem-foto {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.125rem; font-weight: 600; color: var(--texto-suave); text-transform: uppercase;
+}

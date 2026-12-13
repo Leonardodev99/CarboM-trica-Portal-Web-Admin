@@ -1,13 +1,13 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { obterUsuario, sair } from '../api/auth.js'
+import { obterUsuario, sair, seguirUsuario } from '../api/auth.js'
 import { MENU } from './menu.js'
 import logo from '../assets/logo.png'
 import '../styles/LayoutAdmin.css'
 
 export default function LayoutAdmin() {
   const navegar = useNavigate()
-  const usuario = obterUsuario()
+  const usuario = useSyncExternalStore(seguirUsuario, obterUsuario)
   const [aberto, setAberto] = useState(false)
 
   async function terminarSessao() {

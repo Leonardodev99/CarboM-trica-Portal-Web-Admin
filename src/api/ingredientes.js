@@ -13,3 +13,11 @@ export const adicionarSinonimo = (id, dados) => api.adicionarSinonimo(id, dados)
 export const adicionarMedida = (id, dados) => api.adicionarMedida(id, dados)
 export const enviarImagem = (id, ficheiro) => api.enviarImagemIngrediente(id, ficheiro)
 export const removerImagem = (id) => api.removerImagemIngrediente(id)
+
+// GET /ingredientes/:id/calcular?gramas=
+// A API responde { ingrediente (nome), estado, gramas, carbo_g, carbo_liquido_g, aprovado }, sem id nem dados por
+// 100 g: por isso o detalhe do ingrediente vem à parte, para mostrar a fórmula e os valores por 100 g.
+export async function calcularCarbo(id, gramas) {
+  const [ingrediente, calculo] = await Promise.all([api.obterIngrediente(id), api.calcularCarboidratos(id, gramas)])
+  return { ...calculo, ingrediente }
+}
