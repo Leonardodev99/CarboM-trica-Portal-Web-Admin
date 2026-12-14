@@ -12,14 +12,45 @@ import {
 } from '../api/conta.js'
 import DialogoConfirmar from './DialogoConfirmar.jsx'
 import { dataHora, descreverDispositivo, haQuanto } from './dispositivos.js'
+import { data } from './estadosReceita.js'
+import { nomePapel } from './papeis.js'
 import '../styles/Tabela.css'
 import '../styles/EcraFontes.css'
 import '../styles/Ingredientes.css'
 import '../styles/Moderacao.css'
+import '../styles/EcraUtilizadores.css'
 import '../styles/Conta.css'
 
 const iniciais = (nome = '') =>
   nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('')
+
+function forcaDaSenha(s) {
+  if (!s) return { n: 0, texto: '' }
+  if (s.length < 8) return { n: 1, texto: 'Curta demais' }
+  const pontos = 1 + (s.length >= 12) + (/[a-z]/.test(s) && /[A-Z]/.test(s)) + (/\d/.test(s) && /[^A-Za-z0-9]/.test(s))
+  return { n: pontos, texto: ['', 'Fraca', 'Razoável', 'Boa', 'Forte'][pontos] }
+}
+
+function IconeDispositivo({ ua }) {
+  const telemovel = /iPhone|Android|CarboMetrica/i.test(ua) && !/Windows|Macintosh|Linux x86/i.test(ua)
+  return (
+    <span className="sessao-icone" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        {telemovel ? (
+          <>
+            <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
+            <path d="M11 18.5h2" />
+          </>
+        ) : (
+          <>
+            <rect x="3" y="4.5" width="18" height="12" rx="2" />
+            <path d="M2 20h20M9 16.5v3.5M15 16.5v3.5" />
+          </>
+        )}
+      </svg>
+    </span>
+  )
+}
 
 function MensagemErro({ erro }) {
   if (!erro) return null
@@ -58,6 +89,7 @@ export default function EcraConta() {
   const [senhaAtual, setSenhaAtual] = useState('')
   const [novaSenha, setNovaSenha] = useState('')
   const [repetir, setRepetir] = useState('')
+  const [verSenha, setVerSenha] = useState(false)
   const [erroSenha, setErroSenha] = useState(null)
 
   // Dispositivos
@@ -173,44 +205,64 @@ export default function EcraConta() {
   const ocupado = Boolean(aTrabalhar)
   const outras = sessoes?.filter((s) => !s.atual) ?? []
 
+  const forca = forcaDaSenha(novaSenha)
+
   return (
-    <main className="pagina">
+    <main className="pagina pagina-painel">
       <h1>A minha conta</h1>
       <p className="pagina-nota">Os teus dados, a senha e os dispositivos onde tens a conta aberta.</p>
       <p className="aviso" role="status">
         {aviso}
       </p>
 
-      <div className="conta">
-        <section className="cartao">
-          <h2>Dados pessoais</h2>
-          <p className="cartao-nota">O nome aparece no menu e nas decisões de moderação.</p>
-
-          <div className="perfil-foto">
-            {usuario.foto_url ? (
-              <img src={usuario.foto_url} alt={`Foto de ${usuario.nome}`} />
-            ) : (
-              <div className="avatar" aria-hidden="true">
-                {iniciais(usuario.nome)}
-              </div>
-            )}
-            <div>
-              <input ref={ficheiroRef} type="file" hidden accept="image/png,image/jpeg,image/webp" onChange={escolherFoto} />
-              <div className="imagem-acoes">
-                <button type="button" className="secundario-pequeno" disabled={ocupado} onClick={() => ficheiroRef.current.click()}>
-                  {aTrabalhar === 'foto' ? 'A enviar…' : usuario.foto_url ? 'Substituir foto' : 'Enviar foto'}
-                </button>
-                {usuario.foto_url && (
-                  <button type="button" className="perigo" disabled={ocupado} onClick={() => mudarFoto(removerFoto, 'Foto removida.')}>
-                    Remover
-                  </button>
-                )}
-              </div>
-              <p className="cartao-vazio">PNG, JPEG ou WEBP, até 5 MB.</p>
+      <section className="conta-hero" aria-label="Resumo da conta">
+        <div className="hero-foto">
+          {usuario.foto_url ? (
+            <img src={usuario.foto_url} alt={`Foto de ${usuario.nome}`} />
+          ) : (
+            <div className="avatar" aria-hidden="true">
+              {iniciais(usuario.nome)}
             </div>
+          )}
+          <input ref={ficheiroRef} type="file" hidden accept="image/png,image/jpeg,image/webp" onChange={escolherFoto} />
+        </div>
+        <div className="hero-info">
+          <h2>{usuario.nome}</h2>
+          <p className="hero-email">{usuario.email}</p>
+          <div className="hero-selos">
+            <span className={`selo-papel papel-${usuario.papel}`}>{nomePapel(usuario.papel)}</span>
+            {usuario.email_confirmado_em ? <span className="estado-conta ok">Email confirmado</span> : <span className="estado-conta pendente">Email por confirmar</span>}
+          </div>
+          <div className="imagem-acoes">
+            <button type="button" className="secundario-pequeno" disabled={ocupado} onClick={() => ficheiroRef.current.click()}>
+              {aTrabalhar === 'foto' ? 'A enviar…' : usuario.foto_url ? 'Substituir foto' : 'Enviar foto'}
+            </button>
+            {usuario.foto_url && (
+              <button type="button" className="perigo" disabled={ocupado} onClick={() => mudarFoto(removerFoto, 'Foto removida.')}>
+                Remover
+              </button>
+            )}
+            <span className="hero-dica">PNG, JPEG ou WEBP, até 5 MB.</span>
           </div>
           <MensagemErro erro={erroFoto} />
+        </div>
+        <dl className="hero-numeros">
+          <div>
+            <dt>Dispositivos</dt>
+            <dd>{sessoes ? sessoes.length : '–'}</dd>
+          </div>
+          <div>
+            <dt>Conta criada</dt>
+            <dd>{usuario.criado_em ? data(usuario.criado_em) : '–'}</dd>
+          </div>
+        </dl>
+      </section>
 
+      <div className="conta-grelha">
+        <div className="conta-col">
+          <section className="cartao">
+            <h2>Dados pessoais</h2>
+            <p className="cartao-nota">O nome aparece no menu e nas decisões de moderação.</p>
           <form className="form-conta" onSubmit={guardarDados}>
             <MensagemErro erro={erroDados} />
             <div className="campo">
@@ -261,35 +313,51 @@ export default function EcraConta() {
               </div>
             </form>
           )}
-        </section>
+          </section>
 
-        <section className="cartao">
-          <h2>Senha</h2>
-          <p className="cartao-nota">Ao mudar a senha, todos os outros dispositivos terminam a sessão. Este continua aberto.</p>
+          <section className="cartao">
+            <h2>Senha</h2>
+            <p className="cartao-nota">Ao mudar a senha, todos os outros dispositivos terminam a sessão. Este continua aberto.</p>
           <form className="form-conta" onSubmit={guardarSenha}>
             <MensagemErro erro={erroSenha} />
             <div className="campo">
               <label htmlFor="senha-atual">Senha atual</label>
-              <input id="senha-atual" type="password" required autoComplete="current-password" value={senhaAtual} onChange={(e) => setSenhaAtual(e.target.value)} />
+              <input id="senha-atual" type={verSenha ? 'text' : 'password'} required autoComplete="current-password" value={senhaAtual} onChange={(e) => setSenhaAtual(e.target.value)} />
             </div>
             <div className="campo">
               <label htmlFor="senha-nova">Senha nova</label>
-              <input id="senha-nova" type="password" required minLength="8" maxLength="72" autoComplete="new-password" value={novaSenha} onChange={(e) => setNovaSenha(e.target.value)} />
-              <span className="campo-nota">Entre 8 e 72 caracteres.</span>
+              <input id="senha-nova" type={verSenha ? 'text' : 'password'} required minLength="8" maxLength="72" autoComplete="new-password" value={novaSenha} onChange={(e) => setNovaSenha(e.target.value)} />
+              {novaSenha ? (
+                <div className="forca" aria-live="polite">
+                  <span className="forca-barras" aria-hidden="true">
+                    {[1, 2, 3, 4].map((k) => (
+                      <span key={k} className={k <= forca.n ? `ligada f${forca.n}` : ''} />
+                    ))}
+                  </span>
+                  <span>{forca.texto}</span>
+                </div>
+              ) : (
+                <span className="campo-nota">Entre 8 e 72 caracteres.</span>
+              )}
             </div>
             <div className="campo">
               <label htmlFor="senha-repetir">Repetir a senha nova</label>
-              <input id="senha-repetir" type="password" required autoComplete="new-password" value={repetir} onChange={(e) => setRepetir(e.target.value)} />
+              <input id="senha-repetir" type={verSenha ? 'text' : 'password'} required autoComplete="new-password" value={repetir} onChange={(e) => setRepetir(e.target.value)} />
             </div>
+            <label className="ver-senha">
+              <input type="checkbox" checked={verSenha} onChange={(e) => setVerSenha(e.target.checked)} /> Mostrar as senhas
+            </label>
             <div className="botoes">
               <button type="submit" className="botao-principal" disabled={ocupado || !senhaAtual || !novaSenha || !repetir}>
                 {aTrabalhar === 'senha' ? 'A mudar…' : 'Mudar senha'}
               </button>
             </div>
           </form>
-        </section>
+          </section>
+        </div>
 
-        <section className="cartao">
+        <div className="conta-col">
+          <section className="cartao">
           <div className="cartao-topo">
             <h2>Dispositivos</h2>
             <button type="button" className="secundario-pequeno" disabled={outras.length === 0} onClick={() => setJanela({ tipo: 'todas' })}>
@@ -310,8 +378,9 @@ export default function EcraConta() {
           ) : (
             <ul className="sessoes">
               {sessoes.map((s) => (
-                <li key={s.id}>
-                  <div>
+                <li key={s.id} className={s.atual ? 'sessao-atual' : undefined}>
+                  <IconeDispositivo ua={s.user_agent} />
+                  <div className="sessao-info">
                     <p className="sessao-nome">
                       {descreverDispositivo(s.user_agent)}
                       {s.atual && <span className="selo-mod selo-publica">Este dispositivo</span>}
@@ -328,7 +397,8 @@ export default function EcraConta() {
               ))}
             </ul>
           )}
-        </section>
+          </section>
+        </div>
       </div>
 
       {janela?.tipo === 'uma' && (
