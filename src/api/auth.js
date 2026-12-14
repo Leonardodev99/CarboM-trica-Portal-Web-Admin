@@ -94,3 +94,9 @@ export function guardarPar({ token, refresh_token: refreshToken }) {
   tokenAcesso = token
   sessionStorage.setItem(CHAVE, refreshToken)
 }
+
+/** Pede o código de 6 dígitos por email. A resposta é sempre a mesma, exista a conta ou não. */
+export const esqueciSenha = (email) => api.esqueciSenha(email)
+
+/** Redefine a senha com o código recebido por email. */
+export const redefinirSenha = (dados) => api.redefinirSenha(dados)

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { entrar } from '../api/auth.js'
 import Balanca from '../componentes/Balanca.jsx'
 import '../styles/EcraLogin.css'
@@ -8,7 +8,8 @@ const relogio = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}
 
 export default function EcraLogin() {
   const navegar = useNavigate()
-  const [email, setEmail] = useState('')
+  const estado = useLocation().state
+  const [email, setEmail] = useState(estado?.email ?? '')
   const [senha, setSenha] = useState('')
   const [verSenha, setVerSenha] = useState(false)
   const [aEntrar, setAEntrar] = useState(false)
@@ -68,6 +69,12 @@ export default function EcraLogin() {
           <h1>Iniciar sessão</h1>
           <p className="login-nota">Acesso reservado a administradores.</p>
 
+          {estado?.aviso && !erro && (
+            <p className="login-sucesso" role="status">
+              {estado.aviso}
+            </p>
+          )}
+
           {erro && (
             <div className="login-erro" role="alert">
               <p>{erro.message}</p>
@@ -118,6 +125,12 @@ export default function EcraLogin() {
               {verSenha ? 'Ocultar' : 'Mostrar'}
             </button>
           </div>
+
+          <p className="login-links login-links-fim">
+            <Link to="/esqueci-senha" state={{ email }}>
+              Esqueci minha senha
+            </Link>
+          </p>
 
           {maiusculas && (
             <p className="login-aviso" role="status">

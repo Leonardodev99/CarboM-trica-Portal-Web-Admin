@@ -1,6 +1,8 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import EcraCarregamento from './componentes/EcraCarregamento'
 import EcraLogin from './componentes/EcraLogin'
+import EcraEsqueciSenha from './componentes/EcraEsqueciSenha'
+import EcraRedefinirSenha from './componentes/EcraRedefinirSenha'
 import RotaProtegida from './componentes/RotaProtegida'
 import LayoutAdmin from './componentes/LayoutAdmin'
 import EcraPainel from './componentes/EcraPainel'
@@ -23,6 +25,8 @@ function App() {
       <Routes>
         <Route path="/" element={<EcraCarregamento />} />
         <Route path="/login" element={<EcraLogin />} />
+        <Route path="/esqueci-senha" element={<EcraEsqueciSenha />} />
+        <Route path="/redefinir-senha" element={<EcraRedefinirSenha />} />
 
         {/* Tudo o que está aqui dentro exige sessão de admin */}
         <Route element={<RotaProtegida />}>

@@ -34,6 +34,63 @@ const contas = {
   'porconfirmar@exemplo.com': { ...admin, email_confirmado_em: null },
 }
 
+// ---------- Recuperar a senha ----------
+// Mock: o código enviado por "email" é sempre 123456 (validade 15 min, 5 tentativas), só para contas que existem
+const CODIGO_MOCK = '123456'
+const VALIDADE_MIN = 15
+const codigosRedefinicao = {} // email -> { expira, tentativas }
+const pedidosCodigo = {} // email -> instantes dos pedidos (limite: 5 por hora)
+const senhasNovas = {} // email -> senha redefinida
+
+// POST /auth/esqueci-senha
+export async function esqueciSenha(email) {
+  await atraso()
+  if (cenario === 'erro') throw new ErroApi(500, { erro: 'Erro interno do servidor' })
+  const chave = String(email ?? '').trim().toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(chave)) {
+    throw new ErroApi(400, { erro: 'Dados inválidos', detalhes: ['Indica um email válido'] })
+  }
+  const HORA = 60 * 60 * 1000
+  const recentes = (pedidosCodigo[chave] ?? []).filter((t) => Date.now() - t < HORA)
+  if (recentes.length >= 5) {
+    const segundos = Math.ceil((recentes[0] + HORA - Date.now()) / 1000)
+    throw new ErroApi(429, {
+      erro: `Demasiados pedidos. Tenta novamente dentro de ${Math.ceil(segundos / 60)} minutos.`,
+      tentar_novamente_em_s: segundos,
+    })
+  }
+  pedidosCodigo[chave] = [...recentes, Date.now()]
+  // Responde sempre o mesmo, exista a conta ou não
+  if (contas[chave]) codigosRedefinicao[chave] = { expira: Date.now() + VALIDADE_MIN * 60000, tentativas: 0 }
+  return { mensagem: 'Se o email estiver registado, enviámos um código de 6 dígitos para ele.', validade_minutos: VALIDADE_MIN }
+}
+
+// POST /auth/redefinir-senha
+export async function redefinirSenha({ email, codigo, nova_senha: nova }) {
+  await atraso()
+  if (cenario === 'erro') throw new ErroApi(500, { erro: 'Erro interno do servidor' })
+  const chave = String(email ?? '').trim().toLowerCase()
+  const detalhes = []
+  if (!/^\d{6}$/.test(String(codigo ?? ''))) detalhes.push('O código tem 6 dígitos')
+  if (typeof nova !== 'string' || nova.length < 8 || nova.length > 72) detalhes.push('A senha nova deve ter entre 8 e 72 caracteres')
+  if (detalhes.length) throw new ErroApi(400, { erro: 'Dados inválidos', detalhes })
+
+  // Email desconhecido, código errado, expirado ou usado: a mesma resposta
+  const invalido = new ErroApi(400, { erro: 'Código inválido ou expirado' })
+  const pedido = codigosRedefinicao[chave]
+  if (!pedido || Date.now() > pedido.expira || pedido.tentativas >= 5) throw invalido
+  if (codigo !== CODIGO_MOCK) {
+    pedido.tentativas += 1
+    throw invalido
+  }
+  delete codigosRedefinicao[chave]
+  if (chave === admin.email) senhaAdmin = nova
+  else senhasNovas[chave] = nova
+  delete falhas[chave]
+  contas[chave].email_confirmado_em ??= new Date().toISOString()
+  return { mensagem: 'Senha redefinida. Já podes entrar com a nova senha.' }
+}
+
 const JANELA = 15 * 60 * 1000
 const falhas = {} // email -> instantes das tentativas falhadas
 
@@ -54,7 +111,7 @@ export async function login(email, senha) {
   }
 
   const usuario = contas[chave]
-  if (!usuario || senha !== (usuario.email === admin.email ? senhaAdmin : SENHA)) {
+  if (!usuario || senha !== (senhasNovas[chave] ?? (usuario.email === admin.email ? senhaAdmin : SENHA))) {
     falhas[chave] = [...recentes, Date.now()]
     throw new ErroApi(401, { erro: 'Email ou senha inválidos' })
   }
