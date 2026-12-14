@@ -1,4 +1,5 @@
 .carregamento {
+  position: relative;
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
@@ -11,9 +12,11 @@
   background: radial-gradient(circle at 50% 38%, var(--marinho-claro), var(--marinho) 65%);
 }
 
+.carregamento .balanca { width: min(168px, 46vw); }
+
 .carregamento h1 {
-  margin: 36px 0 4px;
-  font-size: clamp(2rem, 7vw, 2.75rem);
+  margin: 24px 0 4px;
+  font-size: clamp(1.75rem, 6vw, 2.25rem);
   font-weight: 600;
   letter-spacing: -0.02em;
 }
@@ -26,18 +29,32 @@
 
 /* Altura fixa: o erro não empurra o resto do ecrã */
 .estado {
-  min-height: 116px;
-  margin-top: 32px;
-  max-width: 36ch;
+  width: min(280px, 100%);
+  min-height: 150px;
+  margin-top: 28px;
   font-size: 0.9rem;
   line-height: 1.5;
   color: var(--nevoa);
 }
 
-.estado p {
-  margin: 0 0 16px;
-}
+.estado p { margin: 0; }
 
+.carregamento-barra { height: 6px; overflow: hidden; background: rgba(185, 203, 228, 0.22); border-radius: 3px; }
+.carregamento-barra span { display: block; height: 100%; background: var(--laranja); border-radius: 3px; }
+.carregamento-percentagem { margin: 8px 0 14px !important; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+
+.passos { display: grid; gap: 8px; margin: 0; padding: 0; text-align: left; list-style: none; }
+.passos li { display: flex; align-items: center; gap: 10px; opacity: 0.55; transition: opacity 0.2s; }
+.passos li.ativo, .passos li.feito { opacity: 1; }
+.passos li.feito { color: var(--branco); }
+.passo-marca {
+  flex: none; display: flex; align-items: center; justify-content: center; width: 18px; height: 18px;
+  font-size: 0.6875rem; font-weight: 700; color: var(--marinho); border: 1.5px solid var(--nevoa); border-radius: 50%;
+}
+.passos li.ativo .passo-marca { border-color: var(--laranja); box-shadow: 0 0 0 3px rgba(224, 122, 38, 0.25); }
+.passos li.feito .passo-marca { background: var(--laranja); border-color: var(--laranja); }
+
+.estado-erro p { margin-bottom: 16px; }
 .estado button {
   border: 0;
   border-radius: 8px;
@@ -46,3 +63,11 @@
   color: var(--marinho);
   background: var(--laranja);
 }
+
+.carregamento-rodape { position: absolute; bottom: 20px; margin: 0; font-size: 0.8125rem; color: var(--nevoa); opacity: 0.7; }
+
+@media (prefers-reduced-motion: reduce) {
+  .passos li { transition: none; }
+}
+
+.estado .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

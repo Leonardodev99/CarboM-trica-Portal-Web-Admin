@@ -64,6 +64,13 @@ export default function EcraCarregamento() {
   let estado = 'A verificar a sessão…'
   if (resultado) estado = resultado.usuario ? 'A abrir o painel…' : 'A abrir o início de sessão…'
 
+  const passos = [
+    { texto: 'Verificar a sessão', feito: progresso >= 40 },
+    { texto: 'Carregar os teus dados', feito: progresso >= 80 },
+    { texto: resultado && !resultado.usuario ? 'Abrir o início de sessão' : 'Abrir o painel', feito: progresso >= 100 },
+  ]
+  const ativo = passos.findIndex((p) => !p.feito)
+
   return (
     <main className="carregamento">
       <Balanca
@@ -80,16 +87,36 @@ export default function EcraCarregamento() {
 
       <div className="estado">
         {erro ? (
-          <div role="alert">
+          <div role="alert" className="estado-erro">
             <p>Não foi possível abrir o portal. {erro}.</p>
             <button type="button" onClick={tentarDeNovo}>
               Tentar novamente
             </button>
           </div>
         ) : (
-          <p role="status">{estado}</p>
+          <>
+            <p role="status" className="so-leitor">
+              {estado}
+            </p>
+            <div className="carregamento-barra" aria-hidden="true">
+              <span style={{ width: `${progresso}%` }} />
+            </div>
+            <p className="carregamento-percentagem" aria-hidden="true">
+              {Math.round(progresso)} %
+            </p>
+            <ol className="passos" aria-hidden="true">
+              {passos.map((p, k) => (
+                <li key={p.texto} className={p.feito ? 'feito' : k === ativo ? 'ativo' : ''}>
+                  <span className="passo-marca">{p.feito ? '✓' : ''}</span>
+                  {p.texto}
+                </li>
+              ))}
+            </ol>
+          </>
         )}
       </div>
+
+      <p className="carregamento-rodape">Clafaleo Tech · UNITEL GO Challenge</p>
     </main>
   )
 }
